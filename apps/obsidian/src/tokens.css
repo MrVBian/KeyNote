@@ -1,0 +1,61 @@
+/*
+ * Obsidian 插件独立作用域 Token，仅作用于 .keynote-embed-root 与 .keynote-popover。
+ * 浅色默认与 .theme-dark 自动跟随 Obsidian 主题，强调色优先消费 --interactive-accent / --text-on-accent。
+ */
+.keynote-embed-root,
+.keynote-popover {
+  --qp-bg-app: #f3f4f6;
+  --qp-bg-panel: #ffffff;
+  --qp-bg-subpanel: #f4f5f7;
+  --qp-bg-control: #ffffff;
+  --qp-bg-control-hover: #eceef2;
+  --qp-stage-bg: #dfe3e9;
+  --qp-border-subtle: #e0e3e8;
+  --qp-border-default: #cbd2dc;
+  --qp-border-strong: #b9c1cd;
+  --qp-text-primary: #1c2330;
+  --qp-text-secondary: #4b5563;
+  --qp-text-tertiary: #7b8494;
+  --qp-text-on-accent: #ffffff;
+  --qp-accent-default: #2f5fa7;
+  --qp-accent-muted: #e4ecf8;
+  --qp-status-ready: #2e6b3f;
+  --qp-status-ready-bg: #e3f0e7;
+  --qp-status-warning: #8a4b08;
+  --qp-status-warning-bg: #fdebd3;
+  --qp-status-danger: #9b1c1c;
+  --qp-status-danger-bg: #fae6e6;
+
+  --keynote-accent: var(--interactive-accent, var(--qp-accent-default));
+  --keynote-on-accent: var(--text-on-accent, var(--qp-text-on-accent));
+  --keynote-accent-soft: color-mix(in srgb, var(--keynote-accent) 14%, var(--qp-bg-panel));
+}
+
+.theme-dark .keynote-embed-root,
+.theme-dark .keynote-popover {
+  --qp-bg-app: #1e1e1e;
+  --qp-bg-panel: #2a2a2a;
+  --qp-bg-subpanel: #242424;
+  --qp-bg-control: #323232;
+  --qp-bg-control-hover: #3d3d3d;
+  --qp-stage-bg: #151515;
+  --qp-border-subtle: #383838;
+  --qp-border-default: #4a4a4a;
+  --qp-border-strong: #666666;
+  --qp-text-primary: #e2e5ea;
+  --qp-text-secondary: #a8aeb8;
+  --qp-text-tertiary: #808691;
+  --qp-text-on-accent: #ffffff;
+  --qp-accent-default: #7aa7e8;
+  --qp-accent-muted: #24364f;
+  --qp-status-ready: #82ad8b;
+  --qp-status-ready-bg: #26382b;
+  --qp-status-warning: #e0b36b;
+  --qp-status-warning-bg: #423522;
+  --qp-status-danger: #e28989;
+  --qp-status-danger-bg: #462b2b;
+
+  --keynote-accent: var(--interactive-accent, var(--qp-accent-default));
+  --keynote-on-accent: var(--text-on-accent, var(--qp-text-on-accent));
+  --keynote-accent-soft: color-mix(in srgb, var(--keynote-accent) 18%, var(--qp-bg-panel));
+}

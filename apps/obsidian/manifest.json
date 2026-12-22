@@ -1,0 +1,11 @@
+{
+  "id": "keynote",
+  "name": "KeyNote",
+  "version": "0.2.8",
+  "minAppVersion": "1.6.6",
+  "description": "Visualize, edit, and export keyboard shortcut maps with modifier layers, KLE custom layouts, and PNG output.",
+  "author": "Mamekokwai",
+  "authorUrl": "https://github.com/Mamekokwai",
+  "fundingUrl": "https://ko-fi.com/nywerya",
+  "isDesktopOnly": false
+}

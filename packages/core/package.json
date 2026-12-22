@@ -1,0 +1,12 @@
+{
+  "name": "@keynote/core",
+  "version": "0.2.8",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  }
+}

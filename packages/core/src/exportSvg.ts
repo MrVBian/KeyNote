@@ -1,0 +1,846 @@
+import type { ResolvedLocale } from "./i18n.js";
+import { collectCategoryLegend, formatCategoryLegendEntry, getBindingCategoryColor, normalizeLegendFontSize } from "./categoryLegend.js";
+import { getBindingsForLayer } from "./keymap.js";
+import { collectSortedLayers } from "./layers.js";
+import { findKeyDef, getLayoutOrDefault } from "./layouts/index.js";
+import {
+  formatLayerLabel,
+  formatShortcut,
+  getContrastTextColor,
+  isKeyHeldAsModifier,
+  normalizeModifiers,
+} from "./modifiers.js";
+import type {
+  Binding,
+  KeyDef,
+  KeyboardLayout,
+  Keymap,
+  Modifier,
+} from "./types.js";
+
+export type ExportSvgTheme = "light" | "dark";
+
+export const MIN_LIST_COLUMNS = 1;
+export const MAX_LIST_COLUMNS = 6;
+export const DEFAULT_LIST_COLUMNS = 2;
+
+export function clampListColumns(value: number | undefined): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return DEFAULT_LIST_COLUMNS;
+  }
+  return Math.max(MIN_LIST_COLUMNS, Math.min(MAX_LIST_COLUMNS, Math.round(value)));
+}
+
+export type TextWidthMeasurer = (
+  text: string,
+  fontSizePx: number,
+  fontFamily: string,
+) => number;
+
+export interface ExportSvgFontSpec {
+  readonly family?: string;
+  readonly sizePx?: number;
+}
+
+export interface ExportSvgFonts {
+  readonly keyLabel?: ExportSvgFontSpec;
+  readonly keyAction?: ExportSvgFontSpec;
+  readonly list?: ExportSvgFontSpec;
+}
+
+export interface ExportSvgOptions {
+  readonly keymap: Keymap;
+  readonly layout?: KeyboardLayout;
+  /** 要导出的层列表（仅包含当前展开且未被筛选掉的层，按顺序紧密拼接）；未传时自动取全部有绑定的层 */
+  readonly layers?: readonly (readonly Modifier[])[];
+  /** 紧凑模式：按区块隐藏无绑定的 F 区 / 导航区 / 方向键区 */
+  readonly compactMode?: boolean;
+  /** 是否在每个键盘下方包含快捷键列表（跟随当前视图模式） */
+  readonly includeList?: boolean;
+  /** 是否包含独立的分类图例（Obsidian 嵌入视图启用）。 */
+  readonly includeCategoryLegend?: boolean;
+  /** 分类图例字号（px），默认 10，色块随字号缩放。 */
+  readonly legendFontSizePx?: number;
+  /** 紧凑列表：开启时按内容自适应宽度流式换行，关闭时按 listColumns 等宽列对齐 */
+  readonly compactList?: boolean;
+  /** 列对齐模式下的列表列数（范围 1–6，默认 2） */
+  readonly listColumns?: number;
+  /** 列表中是否附带备注 */
+  readonly showNotes?: boolean;
+  /** 四字描述模式：键帽仅展示前 4 字（4字上2下2，3字上2下1，1-2字底部对齐）；关闭则单行省略 */
+  readonly fourCharMode?: boolean;
+  /** 导出文案语言（zh / en） */
+  readonly locale?: ResolvedLocale;
+  /** 背景与配色主题 */
+  readonly theme?: ExportSvgTheme;
+  /** 字体与字号配置（预留给阶段 4 同步生效） */
+  readonly fonts?: ExportSvgFonts;
+  /** 外部注入的文字宽度测量函数（core 零 DOM 依赖） */
+  readonly measureTextWidth?: TextWidthMeasurer;
+}
+
+export interface ExportSvgResult {
+  readonly svg: string;
+  readonly width: number;
+  readonly height: number;
+  readonly layerCount: number;
+}
+
+interface SvgPalette {
+  readonly bg: string;
+  readonly border: string;
+  readonly title: string;
+  readonly subtitle: string;
+  readonly sectionTitle: string;
+  readonly keyBg: string;
+  readonly keyBorder: string;
+  readonly keyText: string;
+  readonly boundBg: string;
+  readonly boundBorder: string;
+  readonly boundText: string;
+  readonly boundLabel: string;
+  readonly modBg: string;
+  readonly modBorder: string;
+  readonly modText: string;
+  readonly listBg: string;
+  readonly listBorder: string;
+  readonly listKeyBg: string;
+  readonly listKeyText: string;
+  readonly listAction: string;
+  readonly listNote: string;
+}
+
+const LIGHT_PALETTE: SvgPalette = {
+  bg: "#ffffff",
+  border: "#e2e5eb",
+  title: "#111827",
+  subtitle: "#64748b",
+  sectionTitle: "#475569",
+  keyBg: "#f8fafc",
+  keyBorder: "#cbd5e1",
+  keyText: "#334155",
+  boundBg: "#2f5fa7",
+  boundBorder: "#244b86",
+  boundText: "#ffffff",
+  boundLabel: "rgba(255,255,255,0.78)",
+  modBg: "#e8effa",
+  modBorder: "#2f5fa7",
+  modText: "#1e4278",
+  listBg: "#f8fafc",
+  listBorder: "#e2e8f0",
+  listKeyBg: "#e8effa",
+  listKeyText: "#1e4278",
+  listAction: "#0f172a",
+  listNote: "#64748b",
+};
+
+const DARK_PALETTE: SvgPalette = {
+  bg: "#1b1e24",
+  border: "#2e3440",
+  title: "#f1f5f9",
+  subtitle: "#94a3b8",
+  sectionTitle: "#cbd5e1",
+  keyBg: "#252a33",
+  keyBorder: "#3b4252",
+  keyText: "#cbd5e1",
+  boundBg: "#3b71c4",
+  boundBorder: "#5b8fe0",
+  boundText: "#ffffff",
+  boundLabel: "rgba(255,255,255,0.8)",
+  modBg: "#23324a",
+  modBorder: "#5b8fe0",
+  modText: "#bfdbfe",
+  listBg: "#222730",
+  listBorder: "#323946",
+  listKeyBg: "#23324a",
+  listKeyText: "#bfdbfe",
+  listAction: "#f1f5f9",
+  listNote: "#94a3b8",
+};
+
+const DEFAULT_SANS_FONT =
+  '"IBM Plex Sans", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+const DEFAULT_MONO_FONT =
+  '"JetBrains Mono", "Cascadia Mono", Consolas, monospace';
+
+const COMPACT_KEY_LABELS: Record<string, string> = {
+  PrintScreen: "PrtSc",
+  ScrollLock: "ScrLk",
+  Pause: "Pause",
+  Insert: "Ins",
+  Delete: "Del",
+  Home: "Home",
+  End: "End",
+  PageUp: "PgUp",
+  PageDown: "PgDn",
+  ContextMenu: "Menu",
+  Backspace: "Bksp",
+  CapsLock: "Caps",
+};
+
+export function escapeXml(input: string): string {
+  return input
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+/**
+ * 零 DOM 环境下兼容中文/全角字符的文本宽度估算函数。
+ */
+export function estimateTextWidth(text: string, fontSizePx: number): number {
+  let width = 0;
+  for (const ch of text) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (
+      (code >= 0x2e80 && code <= 0x9fff) ||
+      (code >= 0xf900 && code <= 0xfaff) ||
+      (code >= 0xff00 && code <= 0xffef) ||
+      (code >= 0x3000 && code <= 0x303f) ||
+      (code >= 0xac00 && code <= 0xd7af)
+    ) {
+      width += fontSizePx * 1.02;
+    } else if (ch === " " || ch === "i" || ch === "l" || ch === "I" || ch === "." || ch === "," || ch === ":") {
+      width += fontSizePx * 0.36;
+    } else if (ch >= "A" && ch <= "Z") {
+      width += fontSizePx * 0.68;
+    } else if (ch === "m" || ch === "w" || ch === "M" || ch === "W") {
+      width += fontSizePx * 0.82;
+    } else {
+      width += fontSizePx * 0.56;
+    }
+  }
+  return width;
+}
+
+export function truncateTextToWidth(
+  text: string,
+  maxWidthPx: number,
+  fontSizePx: number,
+  fontFamily: string,
+  measure?: TextWidthMeasurer,
+  ellipsis = ".",
+): string {
+  if (!text || maxWidthPx <= 0) return "";
+  const calc = (s: string) =>
+    measure ? measure(s, fontSizePx, fontFamily) : estimateTextWidth(s, fontSizePx);
+
+  if (calc(text) <= maxWidthPx) {
+    return text;
+  }
+
+  const ellipsisW = calc(ellipsis);
+  if (ellipsisW >= maxWidthPx) {
+    return ellipsis;
+  }
+
+  const chars = Array.from(text);
+  let low = 0;
+  let high = chars.length;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    const candidate = chars.slice(0, mid).join("") + ellipsis;
+    if (calc(candidate) <= maxWidthPx) {
+      low = mid;
+    } else {
+      high = mid - 1;
+    }
+  }
+  return low > 0 ? chars.slice(0, low).join("") + ellipsis : ellipsis;
+}
+
+function wrapLegendText(text: string, maxWidth: number, measure: (text: string) => number): string[] {
+  if (measure(text) <= maxWidth) return [text];
+  const lines: string[] = [];
+  let line = "";
+  for (const char of text) {
+    if (line && measure(line + char) > maxWidth) {
+      lines.push(line);
+      line = "";
+    }
+    line += char;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+interface LayerGeometry {
+  readonly visibleKeys: readonly KeyDef[];
+  readonly widthUnits: number;
+  readonly heightUnits: number;
+  readonly yOffsetUnits: number;
+}
+
+function isFuncRowKey(key: KeyDef): boolean {
+  return key.y < 1;
+}
+
+function isNavZoneKey(key: KeyDef): boolean {
+  return key.x >= 15.25 && key.y <= 2.25;
+}
+
+function isArrowZoneKey(key: KeyDef): boolean {
+  return key.x >= 15.25 && key.y >= 4.25;
+}
+
+function computeSvgLayerGeometry(
+  layout: KeyboardLayout,
+  boundCodes: ReadonlySet<string>,
+  compact: boolean,
+): LayerGeometry {
+  if (!compact || layout.id !== "ansi-87") {
+    return {
+      visibleKeys: layout.keys,
+      widthUnits: layout.width,
+      heightUnits: layout.height,
+      yOffsetUnits: 0,
+    };
+  }
+
+  const hasFuncBinding = layout.keys.some(
+    (k) => isFuncRowKey(k) && boundCodes.has(k.code),
+  );
+  const hasNavBinding = layout.keys.some(
+    (k) => isNavZoneKey(k) && boundCodes.has(k.code),
+  );
+  const hasArrowBinding = layout.keys.some(
+    (k) => isArrowZoneKey(k) && boundCodes.has(k.code),
+  );
+  const showRightBlock = hasNavBinding || hasArrowBinding;
+
+  const visibleKeys = layout.keys.filter((k) => {
+    if (isFuncRowKey(k)) {
+      if (!hasFuncBinding) return false;
+      if (k.x >= 15.25 && !hasNavBinding) return false;
+      return true;
+    }
+    if (isNavZoneKey(k)) return hasNavBinding;
+    if (isArrowZoneKey(k)) return hasArrowBinding;
+    return true;
+  });
+
+  const yOffsetUnits = hasFuncBinding ? 0 : 1.25;
+  const widthUnits = showRightBlock ? layout.width : 15;
+  const heightUnits = layout.height - yOffsetUnits;
+  return { visibleKeys, widthUnits, heightUnits, yOffsetUnits };
+}
+
+function getKeyDisplayLabel(key: KeyDef): string {
+  return COMPACT_KEY_LABELS[key.code] ?? key.label;
+}
+
+function formatFontFamily(custom: string | undefined, fallback: string): string {
+  const trimmed = custom?.trim();
+  if (!trimmed) return fallback;
+  return `${trimmed}, ${fallback}`;
+}
+
+/**
+ * 纯函数 SVG 出图引擎：直接依据 Keymap 与配列生成独立矢量 SVG，不依赖 DOM。
+ * - 仅包含传入的 layers（当前展开且未被筛选掉的层），按顺序紧密拼接
+ * - 不包含任何按钮、搜索框、折叠箭头等交互元素
+ */
+export interface KeycapActionLayout {
+  readonly lines: readonly string[];
+  readonly twoLine: boolean;
+}
+
+const CJK_CHAR_RE = /[\u2e80-\u9fff\u3040-\u30ff\uac00-\ud7af]/;
+
+function compactLatinWord(word: string, maxChars = 6): string {
+  const chars = Array.from(word);
+  if (chars.length <= maxChars) return word;
+  return `${chars.slice(0, maxChars - 1).join("")}.`;
+}
+
+/**
+ * 计算键帽上操作描述的展示行（双排模式）：
+ * - twoRowMode = false：保持原单行展示
+ * - twoRowMode = true：
+ *   - 含中文/CJK：截取前 4 字，4 字上 2 下 2、3 字上 2 下 1、1-2 字底部对齐；
+ *   - 纯英文/拉丁：按单词双排（2 个及以上单词一上一下，单词过长用英文句号 `.` 缩略以显示更多字符；单词为 1 个时底部对齐）。
+ */
+export function formatKeycapActionLines(
+  action: string,
+  twoRowMode: boolean,
+): KeycapActionLayout {
+  const trimmed = action.trim();
+  if (!trimmed) {
+    return { lines: [], twoLine: false };
+  }
+  if (!twoRowMode) {
+    return { lines: [trimmed], twoLine: false };
+  }
+
+  if (CJK_CHAR_RE.test(trimmed)) {
+    const chars = Array.from(trimmed).slice(0, 4);
+    if (chars.length <= 2) {
+      return { lines: [chars.join("")], twoLine: false };
+    }
+    return {
+      lines: [chars.slice(0, 2).join(""), chars.slice(2).join("")],
+      twoLine: true,
+    };
+  }
+
+  const words = trimmed.split(/[\s/]+/).filter((w) => w.length > 0);
+  if (words.length >= 2) {
+    return {
+      lines: [compactLatinWord(words[0]!, 6), compactLatinWord(words[1]!, 6)],
+      twoLine: true,
+    };
+  }
+  return {
+    lines: [compactLatinWord(trimmed, 7)],
+    twoLine: false,
+  };
+}
+
+export function renderKeymapSvg(options: ExportSvgOptions): ExportSvgResult {
+  const {
+    keymap,
+    compactMode = true,
+    includeList = true,
+    includeCategoryLegend = false,
+    compactList = true,
+    listColumns = DEFAULT_LIST_COLUMNS,
+    showNotes = true,
+    fourCharMode = false,
+    locale = "zh",
+    theme = "light",
+    fonts,
+    measureTextWidth,
+  } = options;
+  const resolvedListColumns = clampListColumns(listColumns);
+
+  const layout = options.layout ?? getLayoutOrDefault(keymap.layout);
+  const palette = theme === "dark" ? DARK_PALETTE : LIGHT_PALETTE;
+  const layers: Modifier[][] =
+    options.layers !== undefined
+      ? options.layers.map((l) => normalizeModifiers(l))
+      : collectSortedLayers(keymap);
+
+  const keyLabelFamily = formatFontFamily(
+    fonts?.keyLabel?.family,
+    DEFAULT_MONO_FONT,
+  );
+  const keyActionFamily = formatFontFamily(
+    fonts?.keyAction?.family,
+    DEFAULT_SANS_FONT,
+  );
+  const listFamily = formatFontFamily(fonts?.list?.family, DEFAULT_SANS_FONT);
+
+  const baseKeyLabelSize = fonts?.keyLabel?.sizePx ?? 10;
+  const baseKeyActionSize = fonts?.keyAction?.sizePx ?? 11;
+  const listFontSize = fonts?.list?.sizePx ?? 12;
+
+  const CANVAS_WIDTH = 960;
+  const PADDING_X = 24;
+  const PADDING_Y = 22;
+  const INNER_WIDTH = CANVAS_WIDTH - PADDING_X * 2;
+  const HEADER_HEIGHT = 34;
+  const SECTION_TITLE_HEIGHT = 24;
+  const LAYER_GAP = 22;
+  const KEY_GAP = 4;
+  const LIST_COL_GAP = 10;
+  const LIST_ROW_HEIGHT = 30;
+  const LIST_ROW_GAP = 6;
+
+  const elements: string[] = [];
+  let cursorY = PADDING_Y;
+
+  // 顶部纯信息标题栏（无按钮、无搜索框）
+  const visibleBindingTotal = layers.reduce(
+    (sum, mods) => sum + getBindingsForLayer(keymap, mods).length,
+    0,
+  );
+  const appTitleText = truncateTextToWidth(
+    keymap.app,
+    INNER_WIDTH - 140,
+    18,
+    keyActionFamily,
+    measureTextWidth,
+  );
+  elements.push(
+    `<text x="${PADDING_X}" y="${cursorY + 18}" fill="${palette.title}" font-family="${escapeXml(keyActionFamily)}" font-size="18" font-weight="700">${escapeXml(appTitleText)}</text>`,
+  );
+  const summaryText =
+    locale === "en"
+      ? `${visibleBindingTotal} shortcuts · ${layers.length} ${
+          layers.length === 1 ? "layer" : "layers"
+        }`
+      : `共 ${visibleBindingTotal} 条快捷键 · ${layers.length} 层`;
+  elements.push(
+    `<text x="${CANVAS_WIDTH - PADDING_X}" y="${cursorY + 17}" text-anchor="end" fill="${palette.subtitle}" font-family="${escapeXml(listFamily)}" font-size="12">${escapeXml(summaryText)}</text>`,
+  );
+  cursorY += HEADER_HEIGHT + 8;
+
+  for (let layerIdx = 0; layerIdx < layers.length; layerIdx += 1) {
+    const mods = layers[layerIdx]!;
+    const layerBindings = getBindingsForLayer(keymap, mods);
+    const bindingByCode = new Map<string, Binding>();
+    for (const b of layerBindings) {
+      bindingByCode.set(b.code, b);
+    }
+    const boundCodes = new Set(bindingByCode.keys());
+    const activeModSet = new Set(mods);
+
+    // 轻量层标题（无折叠箭头）
+    const layerTitle =
+      locale === "en"
+        ? `${formatLayerLabel(mods, locale)} · ${layerBindings.length}`
+        : `${formatLayerLabel(mods, locale)} · ${layerBindings.length} 条`;
+    elements.push(
+      `<text x="${PADDING_X}" y="${cursorY + 15}" fill="${palette.sectionTitle}" font-family="${escapeXml(listFamily)}" font-size="13" font-weight="600">${escapeXml(layerTitle)}</text>`,
+    );
+    cursorY += SECTION_TITLE_HEIGHT;
+
+    // 键盘区域：按 INNER_WIDTH 等比缩放
+    const geom = computeSvgLayerGeometry(layout, boundCodes, compactMode);
+    const unitPx = Math.min(INNER_WIDTH / geom.widthUnits, 58);
+    const kbWidthPx = geom.widthUnits * unitPx;
+    const kbHeightPx = geom.heightUnits * unitPx;
+    const kbOriginX = PADDING_X + (INNER_WIDTH - kbWidthPx) / 2;
+    const kbOriginY = cursorY;
+
+    const scaleRatio = unitPx / 52;
+    const rawLabelSize = Math.round(baseKeyLabelSize * scaleRatio);
+    const rawActionSize = Math.round(baseKeyActionSize * scaleRatio);
+
+    for (const key of geom.visibleKeys) {
+      const x = kbOriginX + key.x * unitPx + KEY_GAP / 2;
+      const y = kbOriginY + (key.y - geom.yOffsetUnits) * unitPx + KEY_GAP / 2;
+      const w = Math.max(12, key.w * unitPx - KEY_GAP);
+      const h = Math.max(12, key.h * unitPx - KEY_GAP);
+
+      // 过大字号时按单个键帽高度自动缩放，保证文字不溢出键帽边界
+      const labelSize = Math.max(7, Math.min(rawLabelSize, Math.floor(h * 0.28)));
+      const actionSize = Math.max(7, Math.min(rawActionSize, Math.floor(h * 0.32)));
+
+      const isDecal = key.d === true;
+      const isHeldMod = isKeyHeldAsModifier(key, activeModSet);
+      const binding =
+        isDecal || isHeldMod ? undefined : bindingByCode.get(key.code);
+
+      let fill = palette.keyBg;
+      let stroke = palette.keyBorder;
+      let labelFill = palette.keyText;
+      let actionFill = palette.boundText;
+      if (isDecal) {
+        fill = "none";
+        stroke = palette.keyBorder;
+        labelFill = palette.subtitle;
+      } else if (binding) {
+        const customHex = getBindingCategoryColor(keymap, binding.category);
+        if (customHex) {
+          fill = customHex;
+          stroke = customHex;
+          const contrast = getContrastTextColor(customHex);
+          actionFill = contrast;
+          labelFill =
+            contrast === "#ffffff"
+              ? "rgba(255,255,255,0.82)"
+              : "rgba(17,24,39,0.78)";
+        } else {
+          fill = palette.boundBg;
+          stroke = palette.boundBorder;
+          labelFill = palette.boundLabel;
+          actionFill = palette.boundText;
+        }
+      } else if (isHeldMod) {
+        fill = palette.modBg;
+        stroke = palette.modBorder;
+        labelFill = palette.modText;
+      }
+
+      const rawLabel = getKeyDisplayLabel(key);
+      const fittedLabel = truncateTextToWidth(
+        rawLabel,
+        w - 10,
+        labelSize,
+        keyLabelFamily,
+        measureTextWidth,
+      );
+
+      const hasRotation = typeof key.r === "number" && key.r !== 0;
+      const rotCx = kbOriginX + (key.rx ?? 0) * unitPx;
+      const rotCy = kbOriginY + ((key.ry ?? 0) - geom.yOffsetUnits) * unitPx;
+      if (hasRotation) {
+        elements.push(
+          `<g transform="rotate(${key.r} ${rotCx.toFixed(1)} ${rotCy.toFixed(1)})">`,
+        );
+      }
+
+      const hasSecondary =
+        key.x2 !== undefined ||
+        key.y2 !== undefined ||
+        key.w2 !== undefined ||
+        key.h2 !== undefined;
+      if (hasSecondary) {
+        const x2 = x + (key.x2 ?? 0) * unitPx;
+        const y2 = y + (key.y2 ?? 0) * unitPx;
+        const w2 = Math.max(12, (key.w2 ?? key.w) * unitPx - KEY_GAP);
+        const h2 = Math.max(12, (key.h2 ?? key.h) * unitPx - KEY_GAP);
+        elements.push(
+          `<rect x="${x2.toFixed(1)}" y="${y2.toFixed(1)}" width="${w2.toFixed(1)}" height="${h2.toFixed(1)}" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="${isHeldMod ? "1.5" : "1"}"/>`,
+        );
+      }
+
+      elements.push(
+        `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="${isHeldMod ? "1.5" : "1"}"${isDecal ? ' stroke-dasharray="3 2"' : ""}/>`,
+      );
+
+      if (binding) {
+        // 已绑定键：左上角显示键帽名，中下半区显示操作名（支持四字双排模式）
+        elements.push(
+          `<text x="${(x + 5).toFixed(1)}" y="${(y + labelSize + 4).toFixed(1)}" fill="${labelFill}" font-family="${escapeXml(keyLabelFamily)}" font-size="${labelSize}" font-weight="500">${escapeXml(fittedLabel)}</text>`,
+        );
+        const actionLayout = formatKeycapActionLines(
+          binding.action,
+          fourCharMode,
+        );
+        if (actionLayout.twoLine && actionLayout.lines.length >= 2) {
+          const twoLineSize = Math.max(
+            7,
+            Math.min(actionSize, Math.floor((h - labelSize - 10) / 2.2)),
+          );
+          const line1 = truncateTextToWidth(
+            actionLayout.lines[0]!,
+            w - 6,
+            twoLineSize,
+            keyActionFamily,
+            measureTextWidth,
+          );
+          const line2 = truncateTextToWidth(
+            actionLayout.lines[1]!,
+            w - 6,
+            twoLineSize,
+            keyActionFamily,
+            measureTextWidth,
+          );
+          const lineGap = Math.max(twoLineSize + 2, 10);
+          const line2Y = y + h - 5;
+          const line1Y = line2Y - lineGap;
+          elements.push(
+            `<text x="${(x + w / 2).toFixed(1)}" y="${line1Y.toFixed(1)}" text-anchor="middle" fill="${actionFill}" font-family="${escapeXml(keyActionFamily)}" font-size="${twoLineSize}" font-weight="600">${escapeXml(line1)}</text>`,
+          );
+          elements.push(
+            `<text x="${(x + w / 2).toFixed(1)}" y="${line2Y.toFixed(1)}" text-anchor="middle" fill="${actionFill}" font-family="${escapeXml(keyActionFamily)}" font-size="${twoLineSize}" font-weight="600">${escapeXml(line2)}</text>`,
+          );
+        } else {
+          const singleText = actionLayout.lines[0] ?? binding.action;
+          const fittedAction = truncateTextToWidth(
+            singleText,
+            w - 8,
+            actionSize,
+            keyActionFamily,
+            measureTextWidth,
+          );
+          elements.push(
+            `<text x="${(x + w / 2).toFixed(1)}" y="${(y + h - 7).toFixed(1)}" text-anchor="middle" fill="${actionFill}" font-family="${escapeXml(keyActionFamily)}" font-size="${actionSize}" font-weight="600">${escapeXml(fittedAction)}</text>`,
+          );
+        }
+      } else if (fittedLabel) {
+        // 未绑定键 / 修饰键 / 装饰键：居中显示键帽名
+        elements.push(
+          `<text x="${(x + w / 2).toFixed(1)}" y="${(y + h / 2 + labelSize * 0.36).toFixed(1)}" text-anchor="middle" fill="${labelFill}" font-family="${escapeXml(keyLabelFamily)}" font-size="${labelSize}" font-weight="${isHeldMod ? "700" : "500"}">${escapeXml(fittedLabel)}</text>`,
+        );
+      }
+
+      if (hasRotation) {
+        elements.push(`</g>`);
+      }
+    }
+
+    cursorY += Math.ceil(kbHeightPx) + 10;
+
+    if (includeCategoryLegend) {
+      const legend = collectCategoryLegend(keymap, layerBindings, geom.visibleKeys, activeModSet);
+      if (legend.length > 0) {
+        const fontSize = normalizeLegendFontSize(options.legendFontSizePx);
+        const lineHeight = Math.ceil(fontSize * 1.4);
+        const swatchSize = fontSize * 0.85;
+        const swatchGap = 5;
+        const textMaxWidth = INNER_WIDTH - swatchSize - swatchGap;
+        const measure = (text: string) => measureTextWidth?.(text, fontSize, listFamily) ?? estimateTextWidth(text, fontSize);
+        let x = PADDING_X;
+        let y = cursorY;
+        let rowHeight = 0;
+
+        elements.push('<g data-category-legend="true">');
+        for (const entry of legend) {
+          const text = formatCategoryLegendEntry(entry, locale);
+          const lines = wrapLegendText(text, textMaxWidth, measure);
+          const width = swatchSize + swatchGap + Math.min(textMaxWidth, Math.ceil(Math.max(...lines.map(measure))));
+          if (x > PADDING_X && x + width > PADDING_X + INNER_WIDTH) {
+            x = PADDING_X;
+            y += rowHeight + 5;
+            rowHeight = 0;
+          }
+          elements.push(
+            `<rect x="${x}" y="${y + (lineHeight - swatchSize) / 2}" width="${swatchSize}" height="${swatchSize}" rx="3" fill="${entry.color ?? palette.boundBg}" stroke="${palette.keyBorder}"/>`,
+          );
+          for (const [index, line] of lines.entries()) {
+            elements.push(
+              `<text x="${x + swatchSize + swatchGap}" y="${y + fontSize + index * lineHeight}" fill="${palette.sectionTitle}" font-family="${escapeXml(listFamily)}" font-size="${fontSize}" font-weight="500">${escapeXml(line)}</text>`,
+            );
+          }
+          rowHeight = Math.max(rowHeight, lines.length * lineHeight);
+          x += width + 12;
+        }
+        elements.push('</g>');
+        cursorY = y + rowHeight + 8;
+      }
+    }
+
+    // 可选本层快捷键列表（跟随视图模式与紧凑/列对齐设置）
+    if (includeList && layerBindings.length > 0) {
+      const badgeFontSize = Math.max(10, listFontSize - 1);
+      const calcWidth = (s: string, size: number, family: string) =>
+        measureTextWidth ? measureTextWidth(s, size, family) : estimateTextWidth(s, size);
+
+      if (compactList) {
+        let curX = PADDING_X;
+        let rowIdx = 0;
+
+        for (const b of layerBindings) {
+          const keyDef = findKeyDef(layout, b.code);
+          const shortcutStr = formatShortcut(b.mods, keyDef?.label ?? b.code);
+          const badgeText = truncateTextToWidth(
+            shortcutStr,
+            132,
+            badgeFontSize,
+            keyLabelFamily,
+            measureTextWidth,
+          );
+          const badgeW = Math.min(
+            144,
+            Math.max(36, Math.ceil(calcWidth(badgeText, badgeFontSize, keyLabelFamily) + 14)),
+          );
+          const detailText =
+            showNotes && b.note.trim().length > 0
+              ? `${b.action} · ${b.note.trim()}`
+              : b.action;
+          const naturalDetailW = Math.ceil(
+            calcWidth(detailText, listFontSize, listFamily),
+          );
+          const itemW = Math.min(
+            INNER_WIDTH,
+            Math.max(badgeW + 32, 5 + badgeW + 9 + naturalDetailW + 12),
+          );
+
+          if (curX > PADDING_X && curX + itemW > PADDING_X + INNER_WIDTH) {
+            rowIdx += 1;
+            curX = PADDING_X;
+          }
+
+          const itemX = curX;
+          const itemY = cursorY + rowIdx * (LIST_ROW_HEIGHT + LIST_ROW_GAP);
+          const textStartX = itemX + badgeW + 14;
+          const availTextW = Math.max(24, itemW - badgeW - 22);
+          const fittedDetail = truncateTextToWidth(
+            detailText,
+            availTextW,
+            listFontSize,
+            listFamily,
+            measureTextWidth,
+          );
+
+          elements.push(
+            `<rect x="${itemX.toFixed(1)}" y="${itemY.toFixed(1)}" width="${itemW.toFixed(1)}" height="${LIST_ROW_HEIGHT}" rx="6" fill="${palette.listBg}" stroke="${palette.listBorder}" stroke-width="1"/>`,
+          );
+          elements.push(
+            `<rect x="${(itemX + 5).toFixed(1)}" y="${(itemY + 4).toFixed(1)}" width="${badgeW.toFixed(1)}" height="${LIST_ROW_HEIGHT - 8}" rx="4" fill="${palette.listKeyBg}"/>`,
+          );
+          elements.push(
+            `<text x="${(itemX + 5 + badgeW / 2).toFixed(1)}" y="${(itemY + LIST_ROW_HEIGHT / 2 + badgeFontSize * 0.34).toFixed(1)}" text-anchor="middle" fill="${palette.listKeyText}" font-family="${escapeXml(keyLabelFamily)}" font-size="${badgeFontSize}" font-weight="600">${escapeXml(badgeText)}</text>`,
+          );
+          elements.push(
+            `<text x="${textStartX.toFixed(1)}" y="${(itemY + LIST_ROW_HEIGHT / 2 + listFontSize * 0.35).toFixed(1)}" fill="${palette.listAction}" font-family="${escapeXml(listFamily)}" font-size="${listFontSize}" font-weight="500">${escapeXml(fittedDetail)}</text>`,
+          );
+
+          curX += itemW + LIST_COL_GAP;
+        }
+
+        cursorY += (rowIdx + 1) * (LIST_ROW_HEIGHT + LIST_ROW_GAP);
+      } else {
+        const cols = resolvedListColumns;
+        const colWidth = (INNER_WIDTH - LIST_COL_GAP * (cols - 1)) / cols;
+        const rows = Math.ceil(layerBindings.length / cols);
+        const maxBadgeW = Math.min(144, Math.max(42, Math.floor(colWidth * 0.45)));
+
+        for (let idx = 0; idx < layerBindings.length; idx += 1) {
+          const b = layerBindings[idx]!;
+          const col = idx % cols;
+          const row = Math.floor(idx / cols);
+          const itemX = PADDING_X + col * (colWidth + LIST_COL_GAP);
+          const itemY = cursorY + row * (LIST_ROW_HEIGHT + LIST_ROW_GAP);
+
+          const keyDef = findKeyDef(layout, b.code);
+          const shortcutStr = formatShortcut(b.mods, keyDef?.label ?? b.code);
+          const badgeText = truncateTextToWidth(
+            shortcutStr,
+            Math.max(28, maxBadgeW - 12),
+            badgeFontSize,
+            keyLabelFamily,
+            measureTextWidth,
+          );
+          const badgeW = Math.min(
+            maxBadgeW,
+            Math.max(38, Math.ceil(calcWidth(badgeText, badgeFontSize, keyLabelFamily) + 14)),
+          );
+
+          const textStartX = itemX + badgeW + 12;
+          const availTextW = Math.max(24, colWidth - badgeW - 18);
+          const detailText =
+            showNotes && b.note.trim().length > 0
+              ? `${b.action} · ${b.note.trim()}`
+              : b.action;
+          const fittedDetail = truncateTextToWidth(
+            detailText,
+            availTextW,
+            listFontSize,
+            listFamily,
+            measureTextWidth,
+          );
+
+          elements.push(
+            `<rect x="${itemX.toFixed(1)}" y="${itemY.toFixed(1)}" width="${colWidth.toFixed(1)}" height="${LIST_ROW_HEIGHT}" rx="6" fill="${palette.listBg}" stroke="${palette.listBorder}" stroke-width="1"/>`,
+          );
+          elements.push(
+            `<rect x="${(itemX + 5).toFixed(1)}" y="${(itemY + 4).toFixed(1)}" width="${badgeW.toFixed(1)}" height="${LIST_ROW_HEIGHT - 8}" rx="4" fill="${palette.listKeyBg}"/>`,
+          );
+          elements.push(
+            `<text x="${(itemX + 5 + badgeW / 2).toFixed(1)}" y="${(itemY + LIST_ROW_HEIGHT / 2 + badgeFontSize * 0.34).toFixed(1)}" text-anchor="middle" fill="${palette.listKeyText}" font-family="${escapeXml(keyLabelFamily)}" font-size="${badgeFontSize}" font-weight="600">${escapeXml(badgeText)}</text>`,
+          );
+          elements.push(
+            `<text x="${textStartX.toFixed(1)}" y="${(itemY + LIST_ROW_HEIGHT / 2 + listFontSize * 0.35).toFixed(1)}" fill="${palette.listAction}" font-family="${escapeXml(listFamily)}" font-size="${listFontSize}" font-weight="500">${escapeXml(fittedDetail)}</text>`,
+          );
+        }
+
+        cursorY += rows * (LIST_ROW_HEIGHT + LIST_ROW_GAP);
+      }
+    }
+
+    if (layerIdx < layers.length - 1) {
+      cursorY += LAYER_GAP;
+    }
+  }
+
+  const totalHeight = Math.ceil(cursorY + PADDING_Y);
+  const svg = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${CANVAS_WIDTH}" height="${totalHeight}" viewBox="0 0 ${CANVAS_WIDTH} ${totalHeight}">`,
+    `<rect x="0.5" y="0.5" width="${CANVAS_WIDTH - 1}" height="${totalHeight - 1}" rx="12" fill="${palette.bg}" stroke="${palette.border}" stroke-width="1"/>`,
+    ...elements,
+    `</svg>`,
+  ].join("\n");
+
+  return {
+    svg,
+    width: CANVAS_WIDTH,
+    height: totalHeight,
+    layerCount: layers.length,
+  };
+}

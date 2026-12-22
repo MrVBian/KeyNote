@@ -1,0 +1,26 @@
+{
+  "name": "@keynote/obsidian",
+  "version": "0.2.8",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "node esbuild.config.mjs"
+  },
+  "dependencies": {
+    "@keynote/core": "workspace:*",
+    "@keynote/ui": "workspace:*",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.3",
+    "@types/react": "^19.1.8",
+    "@types/react-dom": "^19.1.6",
+    "esbuild": "^0.25.0",
+    "obsidian": "^1.8.7",
+    "preact": "^11.3.0"
+  }
+}

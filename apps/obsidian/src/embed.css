@@ -1,0 +1,978 @@
+/*
+ * Obsidian 嵌入键盘块样式（全部严格限定在 .keynote-embed-root / .keynote-popover 内，零硬编码色值，零毛玻璃）。
+ */
+.keynote-embed-root,
+.keynote-embed-root *,
+.keynote-embed-root *::before,
+.keynote-embed-root *::after,
+.keynote-popover,
+.keynote-popover *,
+.keynote-popover *::before,
+.keynote-popover *::after {
+  box-sizing: border-box;
+}
+
+.keynote-embed-root {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--qp-border-subtle);
+  background-color: var(--qp-bg-app);
+  color: var(--qp-text-primary);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.keynote-embed-root button,
+.keynote-popover button {
+  margin: 0;
+  min-width: 0;
+  min-height: 0;
+  box-shadow: none;
+  font-family: inherit;
+  line-height: 1.2;
+}
+
+.keynote-embed-root svg,
+.keynote-popover svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+/* 顶部留出右上角空间，避免遮挡 Obsidian 自带的悬浮“编辑这个区块”按钮 */
+.keynote-embed-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-right: 44px;
+}
+
+.keynote-embed-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.keynote-embed-app-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--qp-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.keynote-embed-count {
+  font-size: 12px;
+  color: var(--qp-text-secondary);
+  white-space: nowrap;
+}
+
+.keynote-embed-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Flex 搜索框容器：图标与输入框物理分列，彻底杜绝任何主题下的重叠 */
+.keynote-embed-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  width: 176px;
+  padding: 0 6px 0 8px;
+  border-radius: 7px;
+  border: 1px solid var(--qp-border-strong);
+  background-color: var(--qp-bg-control);
+}
+
+.keynote-embed-search-wrap:focus-within {
+  border-color: var(--keynote-accent);
+}
+
+.keynote-embed-search-icon {
+  color: var(--qp-text-tertiary);
+  pointer-events: none;
+}
+
+.keynote-embed-root input.keynote-embed-search-input {
+  flex: 1 1 0%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background-color: transparent;
+  color: var(--qp-text-primary);
+  font-size: 12px;
+  box-shadow: none;
+  outline: none;
+}
+
+.keynote-embed-root input.keynote-embed-search-input::placeholder {
+  color: var(--qp-text-tertiary);
+}
+
+.keynote-embed-root button.keynote-embed-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background-color: transparent;
+  color: var(--qp-text-tertiary);
+  cursor: pointer;
+}
+
+.keynote-embed-root button.keynote-embed-search-clear:hover {
+  background-color: var(--qp-bg-control-hover);
+  color: var(--qp-text-primary);
+}
+
+.keynote-embed-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background-color: var(--keynote-accent-soft);
+  color: var(--keynote-accent);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.keynote-embed-root button.keynote-embed-btn,
+.keynote-popover button.keynote-embed-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid var(--qp-border-strong);
+  background-color: var(--qp-bg-control);
+  color: var(--qp-text-primary);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.keynote-embed-root button.keynote-embed-btn:hover:not(:disabled),
+.keynote-popover button.keynote-embed-btn:hover:not(:disabled) {
+  background-color: var(--qp-bg-control-hover);
+  border-color: var(--keynote-accent);
+}
+
+.keynote-embed-root button.keynote-embed-btn-primary,
+.keynote-popover button.keynote-embed-btn-primary {
+  background-color: var(--keynote-accent);
+  border-color: var(--keynote-accent);
+  color: var(--keynote-on-accent);
+}
+
+.keynote-embed-root button.keynote-embed-btn-primary:hover:not(:disabled),
+.keynote-popover button.keynote-embed-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.keynote-embed-root button.keynote-embed-btn-danger,
+.keynote-popover button.keynote-embed-btn-danger {
+  background-color: var(--qp-bg-panel);
+  border-color: var(--qp-status-danger);
+  color: var(--qp-status-danger);
+}
+
+.keynote-embed-root button.keynote-embed-btn-danger:hover:not(:disabled),
+.keynote-popover button.keynote-embed-btn-danger:hover:not(:disabled) {
+  background-color: var(--qp-status-danger);
+  color: var(--keynote-on-accent);
+}
+
+.keynote-embed-detail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--qp-border-subtle);
+  background-color: var(--qp-bg-panel);
+  font-size: 12px;
+}
+
+.keynote-embed-detail-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.keynote-embed-detail-shortcut {
+  color: var(--keynote-accent);
+  font-family: var(--font-monospace, Consolas, monospace);
+}
+
+.keynote-embed-detail-action {
+  font-weight: 600;
+  color: var(--qp-text-primary);
+}
+
+.keynote-embed-detail-note {
+  color: var(--qp-text-secondary);
+}
+
+.keynote-embed-root button.keynote-embed-icon-btn,
+.keynote-popover button.keynote-embed-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background-color: transparent;
+  color: var(--qp-text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.keynote-embed-root button.keynote-embed-icon-btn:hover,
+.keynote-popover button.keynote-embed-icon-btn:hover {
+  background-color: var(--qp-bg-control-hover);
+  color: var(--qp-text-primary);
+}
+
+/* 轻量堆叠层：去掉卡片边框和标题底色，改用克制小标题 */
+.keynote-embed-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.keynote-embed-layer-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.keynote-embed-root button.keynote-embed-layer-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: auto;
+  padding: 2px 2px;
+  border: 0;
+  border-radius: 4px;
+  background-color: transparent;
+  color: var(--qp-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.keynote-embed-root button.keynote-embed-layer-heading:hover {
+  color: var(--qp-text-primary);
+}
+
+.keynote-embed-layer-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.keynote-embed-match-count {
+  font-size: 11px;
+  color: var(--qp-status-warning);
+}
+
+.keynote-embed-stage {
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--qp-border-subtle);
+  background-color: var(--qp-stage-bg);
+}
+
+.keynote-embed-canvas {
+  position: relative;
+  width: 100%;
+  user-select: none;
+}
+
+.keynote-embed-key-slot {
+  position: absolute;
+  padding: 1.5px;
+}
+
+.keynote-embed-root button.keynote-embed-key {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+  width: 100%;
+  height: 100%;
+  padding: 2px 3px;
+  overflow: hidden;
+  border-radius: 6px;
+  border: 1px solid var(--qp-border-strong);
+  background-color: var(--qp-bg-panel);
+  color: var(--qp-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.keynote-embed-root button.keynote-embed-key:hover:not(:disabled) {
+  border-color: var(--keynote-accent);
+}
+
+/* 已绑定键：使用 Obsidian --interactive-accent 填充，文字 --text-on-accent */
+.keynote-embed-root button.keynote-embed-key-bound {
+  border-color: var(--keynote-accent);
+  background-color: var(--keynote-accent);
+  color: var(--keynote-on-accent);
+}
+
+/* 当前层修饰键：同色描边 + 浅底，无“按住”文字 */
+.keynote-embed-root button.keynote-embed-key-held {
+  border-color: var(--keynote-accent);
+  background-color: var(--keynote-accent-soft);
+  color: var(--keynote-accent);
+  cursor: default;
+  opacity: 1;
+}
+
+.keynote-embed-root button.keynote-embed-key-highlighted {
+  outline: 2px solid var(--keynote-accent);
+  outline-offset: 1px;
+  z-index: 6;
+}
+
+.keynote-embed-root button.keynote-embed-key-match {
+  outline: 2px solid var(--qp-status-warning);
+  outline-offset: 1px;
+  z-index: 7;
+}
+
+/* 键名不得出现省略号，紧凑排布确保 PrtSc / ScrLk / Pause / Home / PgUp / PgDn / Menu 完整可读；支持设备级字体与防溢出自动缩放 */
+.keynote-embed-key-label {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  font-family: var(--keynote-font-key-label, var(--font-monospace, Consolas, monospace));
+  font-size: clamp(7px, min(0.92vw, var(--keynote-size-key-label, 10px)), 13px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.keynote-embed-key-action {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--keynote-font-key-action, var(--font-interface, inherit));
+  font-size: clamp(8px, min(1vw, var(--keynote-size-key-action, 11px)), 13px);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.keynote-embed-key-action-two-line {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1px;
+  text-align: center;
+  white-space: normal;
+  font-size: clamp(7px, min(0.92vw, var(--keynote-size-key-action, 10px)), 12px);
+  line-height: 1.1;
+}
+
+.keynote-embed-key-action-two-line > span {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 可滚动字体选择下拉菜单（替代不可滚动的原生 datalist） */
+.keynote-font-picker-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.keynote-font-picker-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  min-width: 210px;
+  max-height: 220px;
+  overflow-y: auto;
+  z-index: 1000;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--background-modifier-border);
+  background-color: var(--background-primary);
+  box-shadow: var(--shadow-s);
+}
+
+.keynote-font-picker-menu-hidden {
+  display: none;
+}
+
+.keynote-font-picker-item-custom {
+  font-family: var(--keynote-item-font, inherit);
+}
+
+.keynote-size-input {
+  width: 64px;
+}
+
+/* 弹窗布局样式（严格通过 CSS 类控制，零静态 style 赋值） */
+.keynote-modal-wide {
+  width: min(960px, 92vw);
+  max-width: 92vw;
+}
+
+.keynote-modal-kle {
+  width: min(920px, 94vw);
+  max-width: 94vw;
+}
+
+.keynote-modal-medium {
+  width: min(640px, 92vw);
+  max-width: 92vw;
+}
+
+.keynote-modal-sub {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.keynote-modal-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.keynote-modal-flex-1 {
+  flex: 1;
+}
+
+.keynote-modal-mode-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.keynote-modal-inline-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.keynote-modal-layer-wrap {
+  margin-bottom: 14px;
+}
+
+.keynote-modal-mod-box {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.keynote-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.keynote-modal-full-input {
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.keynote-modal-error {
+  color: var(--text-error);
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+
+.keynote-modal-warn {
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--background-modifier-border);
+}
+
+.keynote-modal-warn-danger {
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--text-error);
+}
+
+.keynote-modal-list {
+  max-height: 120px;
+  overflow-y: auto;
+  margin: 6px 0;
+}
+
+.keynote-modal-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.keynote-modal-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.keynote-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.keynote-modal-host {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+button.keynote-font-picker-item {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 5px;
+  background-color: transparent;
+  color: var(--text-normal);
+  font-size: 12px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+button.keynote-font-picker-item:hover {
+  background-color: var(--background-modifier-hover);
+}
+
+.keynote-font-picker-empty {
+  padding: 6px 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* 实时预览稳定渲染容器：仅鼠标移入面板内部时于右上角显现 </> 源码编辑按钮 */
+.keynote-live-widget-host {
+  position: relative;
+  margin: 6px 0;
+}
+
+.keynote-live-widget-host button.keynote-live-source-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0 7px;
+  margin: 0;
+  border-radius: 6px;
+  border: 1px solid var(--qp-border-default);
+  background-color: var(--qp-bg-panel);
+  color: var(--qp-text-secondary);
+  font-family: var(--font-monospace, Consolas, monospace);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease, color 0.12s ease, border-color 0.12s ease;
+  box-shadow: none;
+}
+
+.keynote-live-widget-host:hover button.keynote-live-source-btn,
+.keynote-live-widget-host:focus-within button.keynote-live-source-btn {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.keynote-live-widget-host button.keynote-live-source-btn:hover {
+  border-color: var(--keynote-accent);
+  color: var(--keynote-accent);
+}
+
+/* 分类图例：与键帽同步的色块及分类名称，窄布局自动换行。 */
+.keynote-category-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--qp-space-1, 4px) var(--qp-space-3, 12px);
+  color: var(--qp-text-secondary);
+  font-size: var(--keynote-size-legend, 10px);
+}
+
+.keynote-category-legend-item {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* 图例和快捷键列表共用字体，避免宿主按钮的默认字体样式覆盖图例。 */
+.keynote-embed-root button.keynote-category-legend-button,
+.keynote-embed-root button.keynote-embed-list-item {
+  font-family: var(--keynote-font-list, var(--font-interface, inherit));
+}
+
+.keynote-embed-root button.keynote-category-legend-button {
+  display: flex;
+  align-items: baseline;
+  gap: var(--qp-space-1, 4px);
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--qp-radius-sm, 3px);
+  background-color: transparent;
+  color: inherit;
+  font-size: inherit;
+  font-weight: 500;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.keynote-embed-root button.keynote-category-legend-button:hover {
+  background-color: var(--qp-bg-control-hover);
+}
+
+.keynote-embed-root button.keynote-category-legend-button[aria-pressed="true"] {
+  background-color: var(--keynote-accent-soft);
+  outline: 1px solid var(--keynote-accent);
+  outline-offset: 1px;
+}
+
+.keynote-embed-root button.keynote-category-legend-button:focus-visible {
+  outline: 2px solid var(--keynote-accent);
+  outline-offset: 1px;
+}
+
+.keynote-category-legend-swatch {
+  display: inline-block;
+  flex: none;
+  width: 0.85em;
+  height: 0.85em;
+  border: 1px solid var(--qp-border-subtle);
+  border-radius: var(--qp-radius-sm, 3px);
+  background-color: var(--keynote-accent);
+}
+
+.keynote-category-legend-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 本层快捷键列表：展示完整按键 + 完整操作名，点击高亮对应键 */
+.keynote-embed-layer-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.keynote-embed-layer-list.keynote-embed-layer-list-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--keynote-list-cols, 2), minmax(0, 1fr));
+  gap: 6px 8px;
+}
+
+.keynote-embed-layer-list-grid button.keynote-embed-list-item {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  justify-content: flex-start;
+}
+
+.keynote-embed-layer-list-grid .keynote-embed-list-action {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.keynote-embed-root button.keynote-embed-list-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--qp-border-subtle);
+  background-color: var(--qp-bg-panel);
+  color: var(--qp-text-primary);
+  font-size: var(--keynote-size-list, 12px);
+  cursor: pointer;
+}
+
+.keynote-embed-root button.keynote-embed-list-item:hover,
+.keynote-embed-root button.keynote-embed-list-item-preview {
+  border-color: var(--keynote-accent);
+  background-color: var(--qp-bg-control-hover);
+}
+
+.keynote-embed-root button.keynote-embed-list-item-active {
+  border-color: var(--keynote-accent);
+  background-color: var(--keynote-accent-soft);
+}
+
+.keynote-embed-list-key {
+  font-family: var(--font-monospace, Consolas, monospace);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--keynote-accent);
+  white-space: nowrap;
+}
+
+.keynote-embed-list-action {
+  color: var(--qp-text-primary);
+  font-weight: 500;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.keynote-embed-empty {
+  padding: 16px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--qp-text-secondary);
+}
+
+.keynote-embed-error {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--qp-status-danger);
+  background-color: var(--qp-status-danger-bg);
+  color: var(--qp-status-danger);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.keynote-embed-error-title {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+/* Add-layer combo picker bar */
+.keynote-embed-add-layer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--qp-border-subtle);
+  background-color: var(--qp-bg-panel);
+  font-size: 12px;
+}
+
+.keynote-embed-root button.keynote-embed-mod-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--qp-border-strong);
+  background-color: var(--qp-bg-control);
+  color: var(--qp-text-primary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.keynote-embed-root button.keynote-embed-mod-chip-active {
+  border-color: var(--keynote-accent);
+  background-color: var(--keynote-accent-soft);
+  color: var(--keynote-accent);
+  font-weight: 600;
+}
+
+/* KeyBindingPopover (Portal above/below key or Mobile Bottom Sheet) */
+.keynote-popover {
+  position: fixed;
+  z-index: 1200;
+  width: 288px;
+  max-width: calc(100vw - 16px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--qp-border-strong);
+  background-color: var(--qp-bg-panel);
+  color: var(--qp-text-primary);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.keynote-popover-sheet {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: auto;
+  width: 100%;
+  max-width: 100%;
+  border-radius: 14px 14px 0 0;
+  border-bottom: 0;
+  padding: 16px;
+}
+
+.keynote-popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.keynote-popover-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--qp-text-primary);
+}
+
+.keynote-popover-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.keynote-popover-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--qp-text-secondary);
+}
+
+.keynote-popover input.keynote-popover-input,
+.keynote-popover textarea.keynote-popover-textarea {
+  width: 100%;
+  margin: 0;
+  padding: 6px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--qp-border-strong);
+  background-color: var(--qp-bg-control);
+  color: var(--qp-text-primary);
+  font-family: inherit;
+  font-size: 12px;
+  box-shadow: none;
+  outline: none;
+}
+
+.keynote-popover input.keynote-popover-input:focus,
+.keynote-popover textarea.keynote-popover-textarea:focus {
+  border-color: var(--keynote-accent);
+}
+
+.keynote-popover-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--qp-border-subtle);
+}
+
+.keynote-popover-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.keynote-popover-alert {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--qp-status-warning);
+  background-color: var(--qp-status-warning-bg);
+  color: var(--qp-status-warning);
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.keynote-popover-alert-danger {
+  border-color: var(--qp-status-danger);
+  background-color: var(--qp-status-danger-bg);
+  color: var(--qp-status-danger);
+}
+
+.keynote-popover-color-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.keynote-popover-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.keynote-popover-swatch {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+}
+
+.keynote-popover-swatch-active {
+  border-color: var(--qp-text-primary);
+  box-shadow: 0 0 0 2px var(--qp-bg-panel), 0 0 0 3.5px var(--keynote-accent);
+}
+
+.keynote-popover-color-input {
+  width: 22px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--qp-border-default);
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+}

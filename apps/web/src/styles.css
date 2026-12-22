@@ -1,0 +1,81 @@
+@import "@keynote/ui/styles.css";
+@import "../../obsidian/src/embed.css";
+@source "../../../packages/ui/src";
+
+.keynote-web-shell {
+  min-height: 100vh;
+  background-color: var(--qp-bg-app);
+  color: var(--qp-text-primary);
+  font-family: var(--qp-font-sans);
+  /* 将 Obsidian embed.css 所需的强调色变量映射到 Quiet Pro 主题 Token，保证深浅模式均清晰 */
+  --interactive-accent: var(--qp-accent-default);
+  --text-on-accent: var(--qp-text-on-accent);
+  --background-primary: var(--qp-bg-panel);
+  --background-secondary: var(--qp-bg-app);
+  --background-modifier-border: var(--qp-border-default);
+  --background-modifier-hover: var(--qp-bg-control-hover);
+  --text-normal: var(--qp-text-primary);
+  --text-muted: var(--qp-text-secondary);
+}
+
+.keynote-web-nav {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  border-bottom: 1px solid var(--qp-border-subtle);
+  background-color: var(--qp-bg-panel);
+}
+
+.keynote-web-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.keynote-web-grid-bg {
+  background-image:
+    linear-gradient(to right, var(--qp-border-subtle) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--qp-border-subtle) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+/* 网站演示区：已绑定键主色实心填充、修饰键浅色底+主色描边，深浅主题都高对比清晰 */
+.keynote-web-shell .keynote-embed-root {
+  --keynote-accent: var(--qp-accent-default);
+  --keynote-accent-fg: var(--qp-text-on-accent);
+  --keynote-accent-soft: var(--qp-accent-muted);
+}
+
+.keynote-web-shell .keynote-embed-root button.keynote-embed-key-bound {
+  background-color: var(--qp-accent-default);
+  border-color: var(--qp-accent-default);
+  color: var(--qp-text-on-accent);
+}
+
+.keynote-web-shell .keynote-embed-root button.keynote-embed-key-bound .keynote-embed-key-label,
+.keynote-web-shell .keynote-embed-root button.keynote-embed-key-bound .keynote-embed-key-action {
+  color: var(--qp-text-on-accent);
+}
+
+.keynote-web-shell .keynote-embed-root button.keynote-embed-key-held {
+  background-color: var(--qp-accent-muted);
+  border-color: var(--qp-accent-default);
+  color: var(--qp-accent-default);
+}
+
+.keynote-web-shell .keynote-embed-root button.keynote-embed-key-held .keynote-embed-key-label {
+  color: var(--qp-accent-default);
+}
+
+/* 手机窄屏下保证键盘可读：允许横向平滑滚动，不无限缩小到看不清 */
+@media (max-width: 720px) {
+  .keynote-web-shell .keynote-embed-stage {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .keynote-web-shell .keynote-embed-canvas {
+    min-width: 600px;
+  }
+}
+
