@@ -13,6 +13,14 @@ const BASE: Keymap = {
 };
 
 describe("mergeKeymaps (3-way merge)", () => {
+  it("preserves a remote reorder alongside a local binding edit, and recognizes a reset", () => {
+    const remote: Keymap = { ...BASE, layerOrder: [["Ctrl"], []] };
+    const local: Keymap = { ...BASE, bindings: [{ ...BASE.bindings[0]!, action: "本地保存" }, ...BASE.bindings.slice(1)] };
+    const { merged } = mergeKeymaps(BASE, local, remote);
+    expect(merged.layerOrder).toEqual([["Ctrl"], []]);
+    expect(merged.bindings[0]?.action).toBe("本地保存");
+    expect(mergeKeymaps(remote, { ...local, layerOrder: remote.layerOrder }, BASE).merged.layerOrder).toBeUndefined();
+  });
   it("preserves non-overlapping edits and additions from both desktop and plugin", () => {
     const local: Keymap = {
       ...BASE,

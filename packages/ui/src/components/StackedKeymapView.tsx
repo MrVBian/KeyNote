@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useId, useMemo, useState, type CSSProperties } from "react";
 import {
   ChevronDown,
   ChevronRight,
   Image as ImageIcon,
   List,
+  ListOrdered,
   Maximize2,
   Minimize2,
   Search,
@@ -30,7 +31,6 @@ import {
   renderKeymapSvg,
   resolveKeymapLayout,
   searchBindings,
-  sortLayers,
   type Binding,
   type KeyboardLayout,
   type KeyDef,
@@ -39,6 +39,7 @@ import {
   type ResolvedLocale,
 } from "@keynote/core";
 import { pickText, useLocale } from "../i18n/index.js";
+import { LayerOrderPanel } from "./LayerOrderPanel.js";
 import type {
   DefaultEmbedView,
   ExportImageScale,
@@ -70,6 +71,7 @@ export interface StackedKeymapViewProps {
   readonly onKeyClick?: (ctx: StackedKeyClickContext) => void;
   /** 可选顶栏右侧附加操作区（如“添加组合”按钮） */
   readonly headerActions?: React.ReactNode;
+  readonly onSaveLayerOrder?: (order: Keymap["layerOrder"], baseOrder: Keymap["layerOrder"]) => Promise<void>;
   /** 默认视图模式（跟随设备设置） */
   readonly defaultView?: DefaultEmbedView;
   /** 默认紧凑模式（跟随设备设置） */
@@ -201,6 +203,7 @@ export function StackedKeymapView({
   extraLayers = [],
   onKeyClick,
   headerActions,
+  onSaveLayerOrder,
   defaultView = "keyboard-and-list",
   defaultCompactMode = true,
   compactList = true,
@@ -231,6 +234,8 @@ export function StackedKeymapView({
   const [compactMode, setCompactMode] = useState(defaultCompactMode);
   const [showList, setShowList] = useState(defaultView !== "keyboard-only");
   const [searchQuery, setSearchQuery] = useState("");
+  const [orderOpen, setOrderOpen] = useState(false);
+  const orderPanelId = useId();
   const [collapsedLayers, setCollapsedLayers] = useState<Set<string>>(() => {
     if (
       defaultMaxExpandedLayers === undefined ||
@@ -238,9 +243,7 @@ export function StackedKeymapView({
     ) {
       return new Set();
     }
-    const base = collectSortedLayers(keymap);
-    const initial =
-      extraLayers.length > 0 ? sortLayers([...base, ...extraLayers]) : base;
+    const initial = collectSortedLayers(keymap, extraLayers);
     const collapsed = new Set<string>();
     initial.forEach((layer, idx) => {
       if (idx >= defaultMaxExpandedLayers) {
@@ -287,12 +290,9 @@ export function StackedKeymapView({
     if (filterLayer !== undefined) {
       return [normalizeModifiers(filterLayer)];
     }
-    const baseLayers = collectSortedLayers(keymap);
-    if (extraLayers.length === 0) {
-      return baseLayers;
-    }
-    return sortLayers([...baseLayers, ...extraLayers]);
+    return collectSortedLayers(keymap, extraLayers);
   }, [extraLayers, filterLayer, keymap]);
+  const canReorder = filterLayer === undefined && (allLayers.length > 1 || orderOpen) && onSaveLayerOrder;
 
   const searchMatches = useMemo(
     () => searchBindings(keymap, searchQuery, layout),
@@ -625,6 +625,13 @@ export function StackedKeymapView({
           </button>
 
           {headerActions}
+          {canReorder ? (
+            <button type="button" className="keynote-embed-btn" aria-expanded={orderOpen}
+              aria-controls={orderOpen ? orderPanelId : undefined} onClick={() => setOrderOpen((open) => !open)}>
+              <ListOrdered size={12} aria-hidden="true" />
+              {t("调整顺序", "Reorder layers")}
+            </button>
+          ) : null}
 
           {mode === "inline" ? (
             <span className="keynote-embed-badge" data-testid="inline-badge">
@@ -645,6 +652,11 @@ export function StackedKeymapView({
           ) : null}
         </div>
       </div>
+
+      {canReorder && orderOpen ? (
+        <LayerOrderPanel id={orderPanelId} layers={allLayers} savedOrder={keymap.layerOrder} locale={locale}
+          onSave={canReorder} onClose={() => setOrderOpen(false)} />
+      ) : null}
 
       {resolvedLayout.fallbackWarning ? (
         <div

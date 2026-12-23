@@ -2,15 +2,18 @@ import { TFile, type App } from "obsidian";
 import {
   addCustomModifier,
   bindingsEqual,
+  collectSortedLayers,
   findBinding,
   isStandardModifier,
   KeymapValidationError,
+  layerOrdersEqual,
   normalizeModifiers,
   parseKeymapJson,
   removeBinding,
   serializeKeymap,
   setCategoryColor,
   upsertBinding,
+  uniqueLayers,
   type Binding,
   type Keymap,
   type Modifier,
@@ -157,4 +160,34 @@ export async function mutateVaultCategoryColor(
   } catch {
     return null;
   }
+}
+
+export async function mutateVaultLayerOrder(
+  app: App,
+  filePath: string,
+  getOrder: (latest: Keymap) => Keymap["layerOrder"],
+): Promise<Keymap> {
+  const file = app.vault.getAbstractFileByPath(filePath);
+  if (!(file instanceof TFile)) throw new Error(`找不到文件：${filePath}`);
+
+  let updated!: Keymap;
+  await app.vault.process(file, (raw) => {
+    const latest = parseKeymapJson(raw);
+    const order = getOrder(latest);
+    if (layerOrdersEqual(order, latest.layerOrder)) {
+      updated = latest;
+      return raw;
+    }
+    updated = { ...latest };
+    if (order?.length) {
+      updated.layerOrder = uniqueLayers([...order, ...collectSortedLayers(latest)]);
+      for (const mod of updated.layerOrder.flat()) {
+        if (!isStandardModifier(mod)) updated = addCustomModifier(updated, mod);
+      }
+    } else {
+      delete updated.layerOrder;
+    }
+    return serializeKeymap(updated);
+  });
+  return updated;
 }

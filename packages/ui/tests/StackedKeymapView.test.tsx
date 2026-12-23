@@ -86,6 +86,60 @@ it("loads, saves and resets legend size without replacing existing Obsidian pref
 });
 
 describe("StackedKeymapView (Obsidian embed renderer)", () => {
+  it("keeps layer order in draft until Done, supports moving the base layer and restoring defaults", async () => {
+    const user = userEvent.setup();
+    const save = vi.fn(async () => {});
+    const props = { keymap: MULTI_LAYER_KEYMAP, mode: "reference" as const, locale: "en" as const, onSaveLayerOrder: save };
+    const { container, rerender } = render(<StackedKeymapView {...props} />);
+    const order = () => Array.from(container.querySelectorAll("[data-layer-key]"), (row) => row.getAttribute("data-layer-key"));
+    const open = () => user.click(screen.getByRole("button", { name: "Reorder layers" }));
+    await open();
+    await user.click(screen.getByRole("button", { name: "Move Base down" }));
+    expect(order()).toEqual(["default", "Ctrl", "Ctrl+Shift"]);
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(save).not.toHaveBeenCalled();
+
+    await open();
+    await user.click(screen.getByRole("button", { name: "Move Base down" }));
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    const savedOrder = [["Ctrl"], [], ["Ctrl", "Shift"]];
+    expect(save).toHaveBeenCalledWith(savedOrder, undefined);
+    rerender(<StackedKeymapView {...props} keymap={{ ...MULTI_LAYER_KEYMAP, layerOrder: savedOrder }} />);
+    expect(order()).toEqual(["Ctrl", "default", "Ctrl+Shift"]);
+    await open();
+    await user.click(screen.getByRole("button", { name: "Restore default" }));
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    expect(save).toHaveBeenLastCalledWith(undefined, savedOrder);
+    rerender(<StackedKeymapView {...props} filterLayer={["Ctrl"]} />);
+    expect(screen.queryByRole("button", { name: "Reorder layers" })).not.toBeInTheDocument();
+  });
+
+  it("reorders a layer with touch pointer events", async () => {
+    const user = userEvent.setup();
+    const save = vi.fn(async () => {});
+    render(<StackedKeymapView keymap={MULTI_LAYER_KEYMAP} mode="reference" locale="en" onSaveLayerOrder={save} />);
+    await user.click(screen.getByRole("button", { name: "Reorder layers" }));
+    const list = within(screen.getByRole("region", { name: "Reorder layers" })).getByRole("list");
+    Object.defineProperty(list, "setPointerCapture", { value: vi.fn() });
+    const hitTest = Object.getOwnPropertyDescriptor(document, "elementFromPoint");
+    const target = within(list).getByText("Ctrl + Shift");
+    Object.defineProperty(document, "elementFromPoint", { configurable: true, value: () => target });
+    try {
+      const pointer = (name: string, element: Element) => {
+        const event = new MouseEvent(name, { bubbles: true, button: 0 });
+        Object.defineProperties(event, { pointerType: { value: "touch" }, pointerId: { value: 1 } });
+        fireEvent(element, event);
+      };
+      pointer("pointerdown", screen.getByRole("button", { name: "Drag Base" }));
+      pointer("pointermove", list);
+      pointer("pointerup", list);
+    } finally {
+      if (hitTest) Object.defineProperty(document, "elementFromPoint", hitTest);
+      else Reflect.deleteProperty(document, "elementFromPoint");
+    }
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    expect(save).toHaveBeenCalledWith([["Ctrl"], ["Ctrl", "Shift"], []], undefined);
+  });
   it("previews and locks the exact category in its own layer, including the shortcut list", async () => {
     const user = userEvent.setup();
     const onKeyClick = vi.fn();

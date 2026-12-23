@@ -4,13 +4,17 @@ import { Plus } from "lucide-react";
 import { MarkdownRenderChild, normalizePath, Platform, TFile, type App } from "obsidian";
 import {
   collectCustomModifiers,
+  collectSortedLayers,
   CUSTOM_MODIFIER_PRESETS,
   formatModifierLabel,
+  getLayerKey,
   isValidCustomModifierCode,
+  layerOrdersEqual,
   MODIFIER_ORDER,
   normalizeModifiers,
   parseCodeBlockContent,
   parseKeymapJson,
+  uniqueLayers,
   type Binding,
   type KeyboardLayout,
   type KeyDef,
@@ -35,7 +39,7 @@ import {
   ensureDataDirExists,
   loadVaultCustomLayouts,
 } from "./vaultManager.js";
-import { mutateVaultBinding, mutateVaultCategoryColor } from "./vaultStore.js";
+import { mutateVaultBinding, mutateVaultCategoryColor, mutateVaultLayerOrder } from "./vaultStore.js";
 
 async function savePngFallbackToVault(
   app: App,
@@ -83,6 +87,8 @@ export function ReferenceBlockView({
   const [extraLayers, setExtraLayers] = useState<Modifier[][]>([]);
   const [addingCombo, setAddingCombo] = useState(false);
   const [comboDraft, setComboDraft] = useState<Modifier[]>([]);
+  const [addingBusy, setAddingBusy] = useState(false);
+  const [comboError, setComboError] = useState<string | null>(null);
   const [activeEdit, setActiveEdit] = useState<ActiveEditState | null>(null);
   const [customLayouts, setCustomLayouts] = useState<
     Record<string, KeyboardLayout>
@@ -190,11 +196,29 @@ export function ReferenceBlockView({
     );
   };
 
-  const handleConfirmAddLayer = () => {
+  const handleConfirmAddLayer = async () => {
+    if (addingBusy) return;
     const normalized = normalizeModifiers(comboDraft);
-    setExtraLayers((prev) => [...prev, normalized]);
-    setComboDraft([]);
-    setAddingCombo(false);
+    setComboError(null);
+    setAddingBusy(true);
+    try {
+      if (keymap?.layerOrder) {
+        const updated = await mutateVaultLayerOrder(app, filePath, (latest) => latest.layerOrder
+          ? collectSortedLayers(latest, [...extraLayers, normalized])
+          : undefined);
+        setKeymap(updated);
+        if (updated.layerOrder) setExtraLayers([]);
+        else setExtraLayers((prev) => uniqueLayers([...prev, normalized]));
+      } else {
+        setExtraLayers((prev) => uniqueLayers([...prev, normalized]));
+      }
+      setComboDraft([]);
+      setAddingCombo(false);
+    } catch (failure) {
+      setComboError(failure instanceof Error ? failure.message : "添加组合失败");
+    } finally {
+      setAddingBusy(false);
+    }
   };
 
   if (loading) {
@@ -249,11 +273,28 @@ export function ReferenceBlockView({
         onSaveImageFallback={(bytes, suggested) =>
           savePngFallbackToVault(app, bytes, suggested)
         }
+        onSaveLayerOrder={async (order, baseOrder) => {
+          const updated = await mutateVaultLayerOrder(app, filePath, (latest) => {
+            if (!layerOrdersEqual(latest.layerOrder, baseOrder)) {
+              throw new Error(t("组合顺序已在别处更改，请取消后重新打开。", "Layer order changed elsewhere. Cancel and reopen to try again."));
+            }
+            return order;
+          });
+          if (order) {
+            setExtraLayers([]);
+          } else if (baseOrder) {
+            // 恢复默认后仍在当前视图显示此前添加的空层。
+            const boundLayers = new Set(updated.bindings.map((binding) => getLayerKey(binding.mods)));
+            setExtraLayers((prev) => uniqueLayers([...prev, ...baseOrder].filter((layer) => !boundLayers.has(getLayerKey(layer)))));
+          }
+          setKeymap(updated);
+        }}
         headerActions={
           filterLayer === undefined ? (
             <button
               type="button"
               className="keynote-embed-btn"
+              disabled={addingBusy}
               onClick={() => setAddingCombo((prev) => !prev)}
             >
               <Plus size={12} aria-hidden="true" />
@@ -285,6 +326,7 @@ export function ReferenceBlockView({
                   key={mod}
                   type="button"
                   aria-pressed={active}
+                  disabled={addingBusy}
                   onClick={() => handleToggleComboMod(mod)}
                   className={`keynote-embed-mod-chip ${
                     active ? "keynote-embed-mod-chip-active" : ""
@@ -297,6 +339,7 @@ export function ReferenceBlockView({
             <button
               type="button"
               className="keynote-embed-btn"
+              disabled={addingBusy}
               title={t("按下实体键作为自定义修饰键", "Press a key to add as custom modifier")}
               onKeyDown={(e) => {
                 e.preventDefault();
@@ -315,21 +358,25 @@ export function ReferenceBlockView({
             <button
               type="button"
               className="keynote-embed-btn keynote-embed-btn-primary"
-              onClick={handleConfirmAddLayer}
+              disabled={addingBusy}
+              onClick={() => void handleConfirmAddLayer()}
             >
               {t("添加空键盘", "Add empty keyboard")}
             </button>
             <button
               type="button"
               className="keynote-embed-btn"
+              disabled={addingBusy}
               onClick={() => {
                 setAddingCombo(false);
                 setComboDraft([]);
+                setComboError(null);
               }}
             >
               {t("取消", "Cancel")}
             </button>
           </div>
+          {comboError ? <div className="keynote-embed-error" role="alert">{comboError}</div> : null}
         </div>
       ) : null}
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { collectSortedLayers, sortLayers, type Keymap } from "../src/index.js";
+import {
+  collectSortedLayers, duplicateKeymap, parseKeymapJson, serializeKeymap, sortLayers, upsertBinding, type Keymap,
+} from "../src/index.js";
 
 describe("layers sorting", () => {
   it("orders layers by base -> single mod -> multi mod, with Ctrl/Shift/Alt/Meta order", () => {
@@ -36,5 +38,19 @@ describe("layers sorting", () => {
       bindings: [],
     };
     expect(collectSortedLayers(empty)).toEqual([[]]);
+  });
+
+  it("round-trips the custom order, including empty layers, and appends freshly bound combinations", () => {
+    const original: Keymap = {
+      version: 1, app: "Test", layout: "ansi-87", bindings: [],
+      customModifiers: ["Space"], layerOrder: [["Space"], ["Alt", "Ctrl"], [], ["Ctrl", "Alt"]],
+    };
+    const copy = duplicateKeymap(parseKeymapJson(serializeKeymap(original)), "Copy");
+    const withShift = upsertBinding(copy, { mods: ["Shift"], code: "KeyS", action: "Save", note: "", category: "" });
+    const withCtrl = upsertBinding(withShift, { mods: ["Ctrl"], code: "KeyS", action: "Save", note: "", category: "" });
+    const reloaded = parseKeymapJson(serializeKeymap(withCtrl));
+    expect(reloaded.layerOrder).toEqual([["Space"], ["Ctrl", "Alt"], [], ["Shift"], ["Ctrl"]]);
+    expect(collectSortedLayers(reloaded, [["Meta"], []])).toEqual([...reloaded.layerOrder!, ["Meta"]]);
+    expect(() => serializeKeymap({ ...original, layerOrder: [["Undeclared"]] })).toThrow(/layerOrder/);
   });
 });

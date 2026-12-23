@@ -23,6 +23,8 @@ export interface Keymap {
   customModifiers?: string[];
   /** 可选分类自定义颜色映射（分类名 -> #rrggbb） */
   categoryColors?: Record<string, string>;
+  /** 可选组合层顺序；空数组条目表示默认层。 */
+  layerOrder?: Modifier[][];
   bindings: Binding[];
 }
 

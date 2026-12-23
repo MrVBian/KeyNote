@@ -1,9 +1,11 @@
 import {
   getBindingId,
+  getLayerKey,
   isValidCustomModifierCode,
   normalizeCustomModifiers,
   normalizeModifiers,
 } from "./modifiers.js";
+import { collectSortedLayers, layerOrdersEqual, uniqueLayers } from "./layers.js";
 import type { Binding, Keymap } from "./types.js";
 
 export type BindingConflictKind =
@@ -175,10 +177,7 @@ export function mergeKeymaps(
     const inR = remoteMods.has(mod);
     if (inL && inR) {
       mergedModSet.add(mod);
-    } else if (inB) {
-      // 仅一方删除且另一方保留 -> 删除（若仍有绑定使用则在下方补回）
-      if (inL && inR) mergedModSet.add(mod);
-    } else if (inL || inR) {
+    } else if (!inB && (inL || inR)) {
       mergedModSet.add(mod);
     }
   }
@@ -219,11 +218,25 @@ export function mergeKeymaps(
     layout: mergedLayout,
     bindings: mergedBindings,
   };
-  if (mergedModSet.size > 0) {
-    merged.customModifiers = Array.from(mergedModSet);
-  }
   if (Object.keys(mergedColors).length > 0) {
     merged.categoryColors = mergedColors;
+  }
+
+  // 同时编辑顺序时采用本地顺序，并保留远端新增的层。
+  const localEditedOrder = !layerOrdersEqual(local.layerOrder, base.layerOrder);
+  const chosenOrder = localEditedOrder ? local.layerOrder : remote.layerOrder;
+  if (chosenOrder?.length) {
+    const baseLayers = new Set(collectSortedLayers(base).map(getLayerKey));
+    const remoteAdditions = localEditedOrder
+      ? (remote.layerOrder ?? []).filter((layer) => !baseLayers.has(getLayerKey(layer)))
+      : [];
+    const order = uniqueLayers([...chosenOrder, ...remoteAdditions]).filter((layer) =>
+      layer.every((mod) => !isValidCustomModifierCode(mod) || mergedModSet.has(mod)),
+    );
+    if (order.length) merged.layerOrder = order;
+  }
+  if (mergedModSet.size > 0) {
+    merged.customModifiers = [...mergedModSet];
   }
 
   return {

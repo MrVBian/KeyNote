@@ -39,6 +39,10 @@ export function compareLayers(
 }
 
 export function sortLayers(layers: readonly (readonly Modifier[])[]): Modifier[][] {
+  return uniqueLayers(layers).sort(compareLayers);
+}
+
+export function uniqueLayers(layers: readonly (readonly Modifier[])[]): Modifier[][] {
   const unique = new Map<string, Modifier[]>();
   for (const layer of layers) {
     const normalized = normalizeModifiers(layer);
@@ -47,16 +51,28 @@ export function sortLayers(layers: readonly (readonly Modifier[])[]): Modifier[]
       unique.set(key, normalized);
     }
   }
-  return Array.from(unique.values()).sort(compareLayers);
+  return Array.from(unique.values());
 }
 
 /**
- * 收集 Keymap 中所有存在绑定的修饰键层并按规范顺序排序。
- * 若没有任何绑定，返回 [[]]（单个默认层）。
+ * 收集显示层；未被自定义顺序列出的层追加在末尾。
+ * 没有自定义顺序时保留旧规则：无绑定时显示默认层。
  */
-export function collectSortedLayers(keymap: Keymap): Modifier[][] {
-  if (keymap.bindings.length === 0) {
-    return [[]];
+export function collectSortedLayers(
+  keymap: Keymap,
+  extraLayers: readonly (readonly Modifier[])[] = [],
+): Modifier[][] {
+  const boundLayers = keymap.bindings.map((binding) => binding.mods);
+  if (!keymap.layerOrder?.length) {
+    return sortLayers([...(boundLayers.length ? boundLayers : [[]]), ...extraLayers]);
   }
-  return sortLayers(keymap.bindings.map((binding) => binding.mods));
+  return uniqueLayers([...keymap.layerOrder, ...sortLayers(boundLayers), ...extraLayers]);
+}
+
+export function layerOrdersEqual(
+  a: Keymap["layerOrder"],
+  b: Keymap["layerOrder"],
+): boolean {
+  return (a?.length ?? 0) === (b?.length ?? 0) &&
+    (a ?? []).every((layer, index) => getLayerKey(layer) === getLayerKey(b![index]!));
 }

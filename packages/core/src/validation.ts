@@ -6,6 +6,7 @@ import {
   normalizeHexColor,
   normalizeModifiers,
 } from "./modifiers.js";
+import { uniqueLayers } from "./layers.js";
 import {
   KeymapValidationError,
   type Binding,
@@ -87,6 +88,30 @@ export function validateKeymap(input: unknown): Keymap {
       if (Object.keys(normalizedColors).length > 0) {
         categoryColors = normalizedColors;
       }
+    }
+  }
+
+  const layerOrder: Modifier[][] = [];
+  const rawLayerOrder = input["layerOrder"];
+  if (rawLayerOrder !== undefined) {
+    if (!Array.isArray(rawLayerOrder)) {
+      issues.push("layerOrder 必须为组合层数组");
+    } else {
+      rawLayerOrder.forEach((layer, index) => {
+        if (!Array.isArray(layer)) {
+          issues.push(`layerOrder[${index}] 必须为修饰键数组`);
+          return;
+        }
+        const mods: Modifier[] = [];
+        for (const mod of layer) {
+          if (isStandardModifier(mod) || (typeof mod === "string" && customModSet.has(mod))) {
+            mods.push(mod);
+          } else {
+            issues.push(`layerOrder[${index}] 包含无效修饰键：${String(mod)}`);
+          }
+        }
+        layerOrder.push(mods);
+      });
     }
   }
 
@@ -196,6 +221,9 @@ export function validateKeymap(input: unknown): Keymap {
   }
   if (categoryColors && Object.keys(categoryColors).length > 0) {
     result.categoryColors = categoryColors;
+  }
+  if (layerOrder.length > 0) {
+    result.layerOrder = uniqueLayers(layerOrder);
   }
   return result;
 }

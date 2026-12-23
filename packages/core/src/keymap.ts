@@ -1,4 +1,5 @@
 import { DEFAULT_LAYOUT_ID } from "./layouts/index.js";
+import { collectSortedLayers } from "./layers.js";
 import {
   getBindingId,
   getLayerKey,
@@ -38,6 +39,9 @@ export function duplicateKeymap(source: Keymap, newAppName: string): Keymap {
   if (source.categoryColors && Object.keys(source.categoryColors).length > 0) {
     next.categoryColors = { ...source.categoryColors };
   }
+  if (source.layerOrder) {
+    next.layerOrder = source.layerOrder.map((layer) => [...layer]);
+  }
   return next;
 }
 
@@ -60,6 +64,11 @@ export function removeCustomModifier(keymap: Keymap, code: string): Keymap {
   if (inUse) return keymap;
   const nextList = existing.filter((c) => c !== code);
   const next: Keymap = { ...keymap };
+  if (next.layerOrder) {
+    const remaining = next.layerOrder.filter((layer) => !layer.includes(code));
+    if (remaining.length) next.layerOrder = remaining;
+    else delete next.layerOrder;
+  }
   if (nextList.length > 0) {
     next.customModifiers = nextList;
   } else {
@@ -138,9 +147,16 @@ export function upsertBinding(keymap: Keymap, binding: Binding): Keymap {
     nextBindings.push(normalizedBinding);
   }
 
+  const layerId = getLayerKey(normalizedBinding.mods);
+  const existingLayer = keymap.layerOrder?.some((layer) => getLayerKey(layer) === layerId) ||
+    keymap.bindings.some((item) => getLayerKey(item.mods) === layerId);
+  const layerOrder = keymap.layerOrder && !existingLayer
+    ? [...collectSortedLayers(keymap), normalizedBinding.mods]
+    : keymap.layerOrder;
   return {
     ...keymap,
     bindings: nextBindings,
+    ...(layerOrder ? { layerOrder } : {}),
   };
 }
 

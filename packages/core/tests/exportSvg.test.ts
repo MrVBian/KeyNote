@@ -39,6 +39,12 @@ const SAMPLE_KEYMAP: Keymap = {
 };
 
 describe("exportSvg (pure core SVG renderer)", () => {
+  it("exports the configured order when the caller includes all layers", () => {
+    const { svg } = renderKeymapSvg({ keymap: { ...SAMPLE_KEYMAP, layerOrder: [["Ctrl", "Shift"], [], ["Ctrl"]] } });
+    expect(svg.match(/(?:Ctrl \+ Shift|默认层|Ctrl) · 1 条/g)).toEqual([
+      "Ctrl + Shift · 1 条", "默认层 · 1 条", "Ctrl · 1 条",
+    ]);
+  });
   it("escapes XML special characters safely", () => {
     expect(escapeXml(`A & B <C> "D" 'E'`)).toBe(
       "A &amp; B &lt;C&gt; &quot;D&quot; &apos;E&apos;",
