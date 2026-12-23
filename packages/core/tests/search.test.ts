@@ -31,6 +31,10 @@ const SAMPLE_KEYMAP: Keymap = {
 };
 
 describe("searchBindings", () => {
+  it("searches marker text case-insensitively without changing binding identity", () => {
+    const keymap: Keymap = { ...SAMPLE_KEYMAP, bindings: SAMPLE_KEYMAP.bindings.map((binding, index) => index === 0 ? { ...binding, marker: "2D-★" } : binding) };
+    expect(searchBindings(keymap, "2d")).toEqual([expect.objectContaining({ layerKey: "Ctrl", matchedFields: ["marker"] })]);
+  });
   it("returns empty array for blank query", () => {
     expect(searchBindings(SAMPLE_KEYMAP, "   ")).toEqual([]);
   });

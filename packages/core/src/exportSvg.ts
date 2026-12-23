@@ -597,6 +597,20 @@ export function renderKeymapSvg(options: ExportSvgOptions): ExportSvgResult {
         elements.push(
           `<text x="${(x + 5).toFixed(1)}" y="${(y + labelSize + 4).toFixed(1)}" fill="${labelFill}" font-family="${escapeXml(keyLabelFamily)}" font-size="${labelSize}" font-weight="500">${escapeXml(fittedLabel)}</text>`,
         );
+        if (binding.marker?.trim()) {
+          const measureLabel = (value: string) => measureTextWidth
+            ? measureTextWidth(value, labelSize, keyLabelFamily)
+            : estimateTextWidth(value, labelSize);
+          const available = w - 14 - measureLabel(fittedLabel);
+          const marker = available >= measureLabel("…")
+            ? truncateTextToWidth(binding.marker, available, labelSize, keyLabelFamily, measureTextWidth, "…")
+            : "";
+          if (marker) {
+            elements.push(
+              `<text x="${(x + w - 5).toFixed(1)}" y="${(y + labelSize + 4).toFixed(1)}" text-anchor="end" fill="${labelFill}" font-family="${escapeXml(keyLabelFamily)}" font-size="${labelSize}" font-weight="500">${escapeXml(marker)}</text>`,
+            );
+          }
+        }
         const actionLayout = formatKeycapActionLines(
           binding.action,
           fourCharMode,

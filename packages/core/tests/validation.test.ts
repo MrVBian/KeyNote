@@ -7,6 +7,17 @@ import {
 } from "../src/index.js";
 
 describe("validation", () => {
+  it("preserves optional markers by layer, omits blank markers and rejects non-string values", () => {
+    const binding = { mods: [], code: "KeyS", action: "Save", note: "", category: "File" };
+    const keymap = validateKeymap({ version: 1, app: "Test", layout: "ansi-87", bindings: [
+      { ...binding, marker: "常用" },
+      { ...binding, mods: ["Ctrl"], marker: "2D" },
+      { ...binding, mods: ["Alt"], marker: " " },
+    ] });
+    expect(parseKeymapJson(serializeKeymap(keymap)).bindings.map((item) => item.marker)).toEqual(["常用", "2D", undefined]);
+    expect(keymap.bindings[2]).not.toHaveProperty("marker");
+    expect(() => validateKeymap({ ...keymap, bindings: [{ ...binding, marker: 42 }] })).toThrow(/marker/);
+  });
   it("validates and canonicalizes modifier order", () => {
     const keymap = validateKeymap({
       version: 1,

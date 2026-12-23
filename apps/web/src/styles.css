@@ -54,7 +54,7 @@
 
 .keynote-web-shell .keynote-embed-root button.keynote-embed-key-bound .keynote-embed-key-label,
 .keynote-web-shell .keynote-embed-root button.keynote-embed-key-bound .keynote-embed-key-action {
-  color: var(--qp-text-on-accent);
+  color: inherit;
 }
 
 .keynote-web-shell .keynote-embed-root button.keynote-embed-key-held {

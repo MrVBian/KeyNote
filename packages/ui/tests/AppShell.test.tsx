@@ -194,6 +194,8 @@ describe("AppShell UI", () => {
     // Clicking item in LayerOverviewPanel selects the key and populates BindingSidebar
     await user.click(within(overview).getByRole("button", { name: /保存/ }));
 
+    const markerInput = screen.getByLabelText("标记 (marker)");
+    await user.type(markerInput, "2D");
     const actionInput = screen.getByLabelText("操作名 (action)");
     expect(actionInput).toHaveValue("保存");
     await user.clear(actionInput);
@@ -205,7 +207,11 @@ describe("AppShell UI", () => {
         lastSaved?.bindings.find((b) => b.code === "KeyS" && b.mods[0] === "Ctrl")
           ?.action,
       ).toBe("快速保存");
+      expect(lastSaved?.bindings.find((b) => b.code === "KeyS" && b.mods[0] === "Ctrl")?.marker).toBe("2D");
     });
+
+    await user.clear(markerInput);
+    await waitFor(() => expect(saveSpy.mock.calls.at(-1)?.[1].bindings.find((b) => b.code === "KeyS" && b.mods[0] === "Ctrl")).not.toHaveProperty("marker"));
 
     await user.click(screen.getByRole("button", { name: "删除绑定" }));
     await waitFor(() => {

@@ -131,6 +131,7 @@ export function upsertBinding(keymap: Keymap, binding: Binding): Keymap {
     action: binding.action,
     note: binding.note,
     category: binding.category,
+    ...(binding.marker?.trim() ? { marker: binding.marker } : {}),
   };
   const targetId = getBindingId(normalizedBinding.mods, normalizedBinding.code);
 

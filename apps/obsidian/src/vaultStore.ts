@@ -35,7 +35,7 @@ export interface VaultBindingMutation {
   readonly code: string;
   readonly baseBinding: Binding | undefined;
   readonly next:
-    | { readonly kind: "upsert"; readonly action: string; readonly category: string; readonly note: string }
+    | { readonly kind: "upsert"; readonly action: string; readonly category: string; readonly marker?: string; readonly note: string }
     | { readonly kind: "delete" };
   readonly force?: boolean;
 }
@@ -101,6 +101,7 @@ export async function mutateVaultBinding(
               code: mutation.code,
               action: mutation.next.action,
               category: mutation.next.category,
+              marker: mutation.next.marker,
               note: mutation.next.note,
             });
 

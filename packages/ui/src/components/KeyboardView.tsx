@@ -236,7 +236,7 @@ export const KeyboardView = memo(function KeyboardView({
           const fullTitle = binding
             ? `${keyDef.label} (${keyDef.code})${t("：", ": ")}${binding.action || t("（未命名操作）", "(Untitled action)")}${
                 binding.category ? ` [${binding.category}]` : ""
-              }${binding.note ? `\n${binding.note}` : ""}`
+              }${binding.marker ? `\n${t("标记：", "Marker: ")}${binding.marker}` : ""}${binding.note ? `\n${binding.note}` : ""}`
             : `${keyDef.label} (${keyDef.code})`;
 
           const isDecal = keyDef.d === true;
@@ -285,16 +285,19 @@ export const KeyboardView = memo(function KeyboardView({
                         : "none"
                   }
                   aria-pressed={isSelected}
-                  title={fullTitle}
+                  title={fullTitle + (isOtherMatch && otherMatchLayers ? `\n${otherMatchLayers.join("、")}` : "")}
                   onClick={() => onSelectKey(keyDef.code)}
                   className={stateClasses.join(" ")}
                   style={keyStyle}
                 >
-                  <span className="qp-keycap-label" title={keyDef.label}>
-                    {keyDef.label}
+                  <span className="qp-keycap-heading">
+                    <span className="qp-keycap-label" title={keyDef.label}>{keyDef.label}</span>
+                    {binding?.marker ? (
+                      <span className="qp-keycap-label qp-keycap-marker" title={binding.marker}>{binding.marker}</span>
+                    ) : null}
                   </span>
 
-                  {isOtherMatch && otherMatchLayers ? (
+                  {isOtherMatch && otherMatchLayers && !binding?.marker ? (
                     <span
                       className="qp-keycap-other-badge"
                       title={otherMatchLayers.join("、")}

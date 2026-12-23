@@ -39,6 +39,18 @@ const SAMPLE_KEYMAP: Keymap = {
 };
 
 describe("exportSvg (pure core SVG renderer)", () => {
+  it("exports right-aligned markers, truncates long text and keeps action lines intact", () => {
+    const keymap: Keymap = { ...SAMPLE_KEYMAP, bindings: [
+      { ...SAMPLE_KEYMAP.bindings[0]!, action: "保存文件", marker: "常用" },
+      { ...SAMPLE_KEYMAP.bindings[1]!, marker: "AB<CD>EXTREME-LONG-MARKER" },
+    ] };
+    const { svg } = renderKeymapSvg({ keymap, includeList: false, fourCharMode: true });
+    expect(svg).toMatch(/<text[^>]*text-anchor="end"[^>]*>常用<\/text>/);
+    expect(svg).toMatch(/<text[^>]*text-anchor="end"[^>]*>[^<]*…<\/text>/);
+    expect(svg).not.toContain("EXTREME-LONG-MARKER");
+    expect(svg).toContain(">保存</text>");
+    expect(svg).toContain(">文件</text>");
+  });
   it("exports the configured order when the caller includes all layers", () => {
     const { svg } = renderKeymapSvg({ keymap: { ...SAMPLE_KEYMAP, layerOrder: [["Ctrl", "Shift"], [], ["Ctrl"]] } });
     expect(svg.match(/(?:Ctrl \+ Shift|默认层|Ctrl) · 1 条/g)).toEqual([

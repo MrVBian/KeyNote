@@ -44,6 +44,7 @@ export function bindingsEqual(
     a.code === b.code &&
     a.action === b.action &&
     a.note === b.note &&
+    (a.marker?.trim() ? a.marker : "") === (b.marker?.trim() ? b.marker : "") &&
     a.category === b.category
   );
 }

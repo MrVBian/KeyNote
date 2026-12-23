@@ -19,6 +19,7 @@ import { CATEGORY_COLOR_SWATCHES } from "../utils/categoryColor.js";
 export interface PopoverSavePayload {
   readonly action: string;
   readonly category: string;
+  readonly marker?: string;
   readonly note: string;
 }
 
@@ -73,6 +74,7 @@ export function KeyBindingPopover({
 }: KeyBindingPopoverProps) {
   const [action, setAction] = useState(initialBinding?.action ?? "");
   const [category, setCategory] = useState(initialBinding?.category ?? "");
+  const [marker, setMarker] = useState(initialBinding?.marker ?? "");
   const [note, setNote] = useState(initialBinding?.note ?? "");
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -96,17 +98,19 @@ export function KeyBindingPopover({
   const isDirty =
     action !== (initialBinding?.action ?? "") ||
     category !== (initialBinding?.category ?? "") ||
+    marker !== (initialBinding?.marker ?? "") ||
     note !== (initialBinding?.note ?? "");
 
   const latestRef = useRef({
     action,
     category,
+    marker,
     note,
     isDirty,
     saving,
     conflict,
   });
-  latestRef.current = { action, category, note, isDirty, saving, conflict };
+  latestRef.current = { action, category, marker, note, isDirty, saving, conflict };
 
   useEffect(() => {
     actionInputRef.current?.focus();
@@ -143,6 +147,7 @@ export function KeyBindingPopover({
           {
             action: latestRef.current.action,
             category: latestRef.current.category,
+            ...(latestRef.current.marker.trim() ? { marker: latestRef.current.marker } : {}),
             note: latestRef.current.note,
           },
           { force },
@@ -274,6 +279,7 @@ export function KeyBindingPopover({
               {conflict.remoteBinding.category
                 ? ` [${conflict.remoteBinding.category}]`
                 : ""}
+              {conflict.remoteBinding.marker ? ` · 标记：${conflict.remoteBinding.marker}` : ""}
             </div>
           ) : (
             <div>磁盘当前状态：该绑定已被外部删除</div>
@@ -389,6 +395,20 @@ export function KeyBindingPopover({
           </div>
         );
       })() : null}
+
+      <label className="keynote-popover-field">
+        <span className="keynote-popover-label">标记</span>
+        <input
+          type="text"
+          value={marker}
+          title={marker || undefined}
+          disabled={saving}
+          placeholder="例如：常用、★、2D（建议 1～4 字）"
+          onChange={(e) => setMarker(e.target.value)}
+          onKeyDown={handleFieldKeyDown}
+          className="keynote-popover-input"
+        />
+      </label>
 
       <label className="keynote-popover-field">
         <span className="keynote-popover-label">备注</span>

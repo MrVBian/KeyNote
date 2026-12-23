@@ -662,7 +662,7 @@ export function AppShell({
   }, [flushPendingSave, refreshDirectoryAndApps, storage]);
 
   const handleChangeBinding = useCallback(
-    (next: { action: string; category: string; note: string }) => {
+    (next: { action: string; category: string; marker?: string; note: string }) => {
       if (!keymap || !currentAppFile || !selectedCode || isCorruptedRef.current) {
         return;
       }
@@ -671,6 +671,7 @@ export function AppShell({
         code: selectedCode,
         action: next.action,
         category: next.category,
+        marker: next.marker,
         note: next.note,
       });
       setKeymap(nextKeymap);

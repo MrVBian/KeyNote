@@ -234,6 +234,7 @@ export interface GlobalSearchBindingResult {
   readonly keyLabel: string;
   readonly action: string;
   readonly category: string;
+  readonly marker?: string;
   readonly note: string;
   readonly score: number;
 }
@@ -396,6 +397,7 @@ function resolveKeyLabel(
 const FIELD_WEIGHTS = {
   action: 1,
   category: 0.92,
+  marker: 0.92,
   keyLabel: 0.88,
   code: 0.84,
   note: 0.76,
@@ -425,6 +427,7 @@ export async function searchGlobalBindings(
       const fields: readonly [keyof typeof FIELD_WEIGHTS, string][] = [
         ["action", binding.action],
         ["category", binding.category],
+        ["marker", binding.marker ?? ""],
         ["keyLabel", keyLabel],
         ["code", binding.code],
         ["note", binding.note],
@@ -451,6 +454,7 @@ export async function searchGlobalBindings(
         keyLabel,
         action: binding.action,
         category: binding.category,
+        ...(binding.marker ? { marker: binding.marker } : {}),
         note: binding.note,
         score,
       });

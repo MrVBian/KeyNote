@@ -26,6 +26,7 @@ export interface BindingSidebarProps {
   onChangeBinding: (next: {
     action: string;
     category: string;
+    marker?: string;
     note: string;
   }) => void;
   onDeleteBinding: () => void;
@@ -86,6 +87,7 @@ export function BindingSidebar({
   const statusView = getSaveStatusView(saveStatus, locale);
   const action = binding?.action ?? "";
   const category = binding?.category ?? "";
+  const marker = binding?.marker ?? "";
   const note = binding?.note ?? "";
 
   return (
@@ -125,6 +127,7 @@ export function BindingSidebar({
               onChangeBinding({
                 action: e.target.value,
                 category,
+                marker,
                 note,
               })
             }
@@ -139,6 +142,7 @@ export function BindingSidebar({
               onChangeBinding({
                 action,
                 category: e.target.value,
+                marker,
                 note,
               })
             }
@@ -219,6 +223,14 @@ export function BindingSidebar({
             );
           })() : null}
 
+          <QuietInput
+            label={t("标记 (marker)", "Marker")}
+            disabled={disabled}
+            value={marker}
+            placeholder={t("例如：常用、★、2D（建议 1～4 字）", "e.g. New, ★, 2D (keep it short)")}
+            onChange={(e) => onChangeBinding({ action, category, marker: e.target.value, note })}
+          />
+
           <div className="qp-field">
             <label htmlFor="keynote-binding-note" className="qp-field-label">
               {t("备注 (note)", "Note")}
@@ -233,6 +245,7 @@ export function BindingSidebar({
                 onChangeBinding({
                   action,
                   category,
+                  marker,
                   note: e.target.value,
                 })
               }

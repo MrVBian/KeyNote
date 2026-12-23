@@ -410,6 +410,7 @@ export function ReferenceBlockView({
                   kind: "upsert",
                   action: payload.action,
                   category: payload.category,
+                  marker: payload.marker,
                   note: payload.note,
                 },
                 force: options.force,

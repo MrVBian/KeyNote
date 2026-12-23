@@ -13,6 +13,15 @@ const BASE: Keymap = {
 };
 
 describe("mergeKeymaps (3-way merge)", () => {
+  it("detects marker-only changes, preserves non-overlapping edits and reports conflicting marker changes", () => {
+    const mark = (value: string): Keymap => ({ ...BASE, bindings: [{ ...BASE.bindings[0]!, marker: value }, ...BASE.bindings.slice(1)] });
+    const local: Keymap = { ...BASE, bindings: [BASE.bindings[0]!, { ...BASE.bindings[1]!, action: "重建新模型" }, BASE.bindings[2]!] };
+    const merged = mergeKeymaps(BASE, local, mark("常用"));
+    expect(merged.hasConflicts).toBe(false);
+    expect(merged.merged.bindings[0]?.marker).toBe("常用");
+    expect(mergeKeymaps(BASE, mark("2D"), mark("★")).hasConflicts).toBe(true);
+    expect(mergeKeymaps(mark("★"), BASE, mark("★")).merged.bindings[0]).not.toHaveProperty("marker");
+  });
   it("preserves a remote reorder alongside a local binding edit, and recognizes a reset", () => {
     const remote: Keymap = { ...BASE, layerOrder: [["Ctrl"], []] };
     const local: Keymap = { ...BASE, bindings: [{ ...BASE.bindings[0]!, action: "本地保存" }, ...BASE.bindings.slice(1)] };

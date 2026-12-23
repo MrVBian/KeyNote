@@ -382,6 +382,36 @@
   line-height: 1.1;
 }
 
+.keynote-embed-key-heading {
+  display: flex;
+  flex-shrink: 0;
+  align-items: baseline;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.keynote-embed-key-heading > .keynote-embed-key-label {
+  flex: 0 0 auto;
+  width: auto;
+  max-width: 100%;
+}
+
+.keynote-embed-key-heading > .keynote-embed-key-marker {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-inline-start: auto;
+  padding-inline-start: var(--qp-space-1, 4px);
+  text-align: right;
+  text-overflow: ellipsis;
+}
+
+.keynote-embed-detail-marker {
+  color: var(--qp-text-secondary);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .keynote-embed-key-action {
   display: block;
   width: 100%;
@@ -902,6 +932,8 @@ button.keynote-font-picker-item:hover {
   z-index: 1200;
   width: 288px;
   max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - var(--qp-space-4, 16px));
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -942,6 +974,7 @@ button.keynote-font-picker-item:hover {
 
 .keynote-popover-field {
   display: flex;
+  flex-shrink: 0;
   flex-direction: column;
   gap: 4px;
 }

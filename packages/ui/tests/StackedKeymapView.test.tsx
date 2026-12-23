@@ -86,6 +86,25 @@ it("loads, saves and resets legend size without replacing existing Obsidian pref
 });
 
 describe("StackedKeymapView (Obsidian embed renderer)", () => {
+  it("renders a marker beside the key label, reveals its full text and searches it by layer", async () => {
+    const user = userEvent.setup();
+    const keymap: Keymap = { ...MULTI_LAYER_KEYMAP, bindings: [
+      { ...MULTI_LAYER_KEYMAP.bindings[1]!, action: "保存文件", marker: "常用长标记123" },
+      { ...MULTI_LAYER_KEYMAP.bindings[2]!, code: "KeyS", marker: "2D" },
+      MULTI_LAYER_KEYMAP.bindings[0]!,
+    ] };
+    const { container } = render(<StackedKeymapView keymap={keymap} mode="inline" fourCharMode />);
+    const key = container.querySelector<HTMLButtonElement>('[data-layer-key="Ctrl"] [data-key-code="KeyS"]')!;
+    expect(key.querySelector(".keynote-embed-key-marker")).toHaveTextContent("常用长标记123");
+    expect(key.querySelector(".keynote-embed-key-action-two-line")).toHaveTextContent("保存文件");
+    expect(key.title).toContain("常用长标记123");
+    expect(container.querySelector('[data-layer-key="default"] [data-key-code="KeyS"] .keynote-embed-key-marker')).toHaveTextContent("2D");
+    expect(container.querySelector('[data-layer-key="Ctrl+Shift"] [data-key-code="KeyP"] .keynote-embed-key-marker')).toBeNull();
+    await user.type(screen.getByRole("searchbox"), "长标记123");
+    expect(container.querySelectorAll("[data-layer-key]")).toHaveLength(1);
+    await user.click(key);
+    expect(screen.getByRole("region", { name: "按键详情" })).toHaveTextContent("常用长标记123");
+  });
   it("keeps layer order in draft until Done, supports moving the base layer and restoring defaults", async () => {
     const user = userEvent.setup();
     const save = vi.fn(async () => {});
@@ -356,6 +375,23 @@ describe("StackedKeymapView (Obsidian embed renderer)", () => {
 
 describe("KeyBindingPopover (Obsidian reference editor)", () => {
   const keyS = ANSI_87_LAYOUT.keys.find((k) => k.code === "KeyS")!;
+
+  it("saves marker-only edits and clears an existing marker", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn(async () => ({ ok: true as const }));
+    const props = { anchorEl: document.body, layer: ["Ctrl"], keyDef: keyS,
+      initialBinding: { ...MULTI_LAYER_KEYMAP.bindings[1]!, marker: "常用" }, onSave,
+      onDelete: vi.fn(async () => ({ ok: true as const })), onClose: vi.fn(), onDiscardAndRefresh: vi.fn() };
+    render(<KeyBindingPopover {...props} />);
+    const marker = screen.getByLabelText("标记");
+    expect(marker).toHaveValue("常用");
+    await user.clear(marker);
+    await user.type(marker, "2D{Enter}");
+    expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ marker: "2D" }), { force: false });
+    await user.clear(marker);
+    await user.click(screen.getByRole("button", { name: "保存" }));
+    expect(onSave).toHaveBeenLastCalledWith({ action: "保存", category: "文件", note: "保存零件" }, { force: false });
+  });
 
   it("saves on Enter in text input, cancels on Esc, and saves on outside click when dirty", async () => {
     const user = userEvent.setup();

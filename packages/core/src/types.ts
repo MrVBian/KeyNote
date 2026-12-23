@@ -13,6 +13,7 @@ export interface Binding {
   action: string;
   note: string;
   category: string;
+  marker?: string;
 }
 
 export interface Keymap {
@@ -64,6 +65,7 @@ export interface KeyboardLayout {
 
 export type SearchMatchField =
   | "action"
+  | "marker"
   | "note"
   | "category"
   | "code"

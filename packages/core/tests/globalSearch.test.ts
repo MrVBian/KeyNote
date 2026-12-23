@@ -76,6 +76,12 @@ describe("globalSearch fuzzy matching", () => {
 });
 
 describe("GlobalSearchIndex", () => {
+  it("finds bindings using their marker across software profiles", async () => {
+    const marked = keymap("VSCode", "Save");
+    marked.bindings[0]!.marker = "常用★";
+    const index = new GlobalSearchIndex(memoryStorage({ VSCode: marked, CAD: keymap("CAD", "Save") }));
+    expect(await searchGlobalBindings(index, "常用★")).toEqual([expect.objectContaining({ appFile: "VSCode", marker: "常用★" })]);
+  });
   it("惰性构建并合并并发 in-flight Promise，损坏文件只计数", async () => {
     const loadSpy = vi.fn(async (name: string) => {
       if (name === "Broken") throw new Error("corrupted");

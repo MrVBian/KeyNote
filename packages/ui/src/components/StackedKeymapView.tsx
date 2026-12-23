@@ -764,6 +764,11 @@ export function StackedKeymapView({
                     {inspected.binding.category}
                   </span>
                 ) : null}
+                {inspected.binding.marker ? (
+                  <span className="keynote-embed-detail-marker">
+                    {t("标记：", "Marker: ")}{inspected.binding.marker}
+                  </span>
+                ) : null}
                 {inspected.binding.note ? (
                   <span className="keynote-embed-detail-note">
                     {inspected.binding.note}
@@ -890,6 +895,8 @@ export function StackedKeymapView({
                               ? `${formatShortcut(layer, keyDef.label)}：${
                                   binding.action || "（未命名操作）"
                                 }${binding.category ? ` [${binding.category}]` : ""}${
+                                  binding.marker ? `\n${t("标记：", "Marker: ")}${binding.marker}` : ""
+                                }${
                                   binding.note ? `\n${binding.note}` : ""
                                 }`
                               : `${formatShortcut(layer, keyDef.label)}（未绑定）`;
@@ -976,8 +983,11 @@ export function StackedKeymapView({
                                   }
                                 }}
                               >
-                                <span className="keynote-embed-key-label">
-                                  {keyDef.label}
+                                <span className="keynote-embed-key-heading">
+                                  <span className="keynote-embed-key-label">{keyDef.label}</span>
+                                  {binding?.marker ? (
+                                    <span className="keynote-embed-key-label keynote-embed-key-marker" title={binding.marker}>{binding.marker}</span>
+                                  ) : null}
                                 </span>
                                 {binding ? (() => {
                                   const actionLayout = formatKeycapActionLines(

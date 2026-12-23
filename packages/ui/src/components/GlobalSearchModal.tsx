@@ -481,6 +481,7 @@ function GlobalSearchRowContent({
           <span className="qp-caption">·</span>
           <QuietKbd>{result.keyLabel}</QuietKbd>
           <span className="min-w-0 truncate">{result.action || t("（未命名操作）", "(Untitled)")}</span>
+          {result.marker ? <span className="qp-caption min-w-0 truncate" title={result.marker}>{result.marker}</span> : null}
         </span>
         {result.category ? (
           <span className="qp-caption shrink-0 truncate">{result.category}</span>

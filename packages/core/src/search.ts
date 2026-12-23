@@ -9,7 +9,7 @@ import type {
 
 /**
  * 在当前软件的所有修饰键层中搜索匹配绑定。
- * 匹配 action / note / category / code / 按键显示标签，并返回所在修饰键层信息。
+ * 匹配 action / note / category / marker / code / 按键显示标签，并返回所在修饰键层信息。
  */
 export function searchBindings(
   keymap: Keymap,
@@ -37,6 +37,9 @@ export function searchBindings(
     }
     if (binding.category.toLocaleLowerCase().includes(needle)) {
       matchedFields.push("category");
+    }
+    if (binding.marker?.toLocaleLowerCase().includes(needle)) {
+      matchedFields.push("marker");
     }
     if (binding.code.toLocaleLowerCase().includes(needle)) {
       matchedFields.push("code");

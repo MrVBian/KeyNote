@@ -887,6 +887,7 @@ export function LandingPage({
                 code: activeEdit.keyDef.code,
                 action: payload.action,
                 category: payload.category,
+                marker: payload.marker,
                 note: payload.note,
               }),
             );

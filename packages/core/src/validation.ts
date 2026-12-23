@@ -181,6 +181,12 @@ export function validateKeymap(input: unknown): Keymap {
         return;
       }
 
+      const marker = item["marker"];
+      if (marker !== undefined && typeof marker !== "string") {
+        issues.push(`bindings[${index}].marker 必须为字符串`);
+        return;
+      }
+
       if (!modsValid) {
         return;
       }
@@ -199,6 +205,7 @@ export function validateKeymap(input: unknown): Keymap {
         action,
         note,
         category,
+        ...(marker?.trim() ? { marker } : {}),
       });
     });
   }

@@ -768,6 +768,25 @@
   white-space: nowrap;
 }
 
+.qp-keycap-heading {
+  display: flex;
+  flex-shrink: 0;
+  align-items: baseline;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.qp-keycap-heading > .qp-keycap-label { flex: 0 0 auto; }
+
+.qp-keycap-heading > .qp-keycap-marker {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-inline-start: auto;
+  padding-inline-start: var(--qp-space-1, 4px);
+  text-align: right;
+}
+
 .qp-keycap-action {
   display: flex;
   width: 100%;
