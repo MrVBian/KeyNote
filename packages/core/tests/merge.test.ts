@@ -30,7 +30,7 @@ describe("mergeKeymaps (3-way merge)", () => {
     expect(merged.bindings[0]?.action).toBe("本地保存");
     expect(mergeKeymaps(remote, { ...local, layerOrder: remote.layerOrder }, BASE).merged.layerOrder).toBeUndefined();
   });
-  it("preserves non-overlapping edits and additions from both desktop and plugin", () => {
+  it("preserves non-overlapping edits and additions from both editors", () => {
     const local: Keymap = {
       ...BASE,
       bindings: [

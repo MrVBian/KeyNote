@@ -243,35 +243,16 @@ export function validateSchema(value, schema, fieldPath = "$") {
 }
 
 export function validateSemantics(ssot, { release = false } = {}) {
-  const expectedFile = ssot.desktopInstaller.filePattern.replace(
-    "{version}",
-    ssot.version,
-  );
-  if (ssot.desktopInstaller.version !== ssot.version) {
-    throw new Error(
-      `语义校验失败：desktopInstaller.version (${ssot.desktopInstaller.version}) != version (${ssot.version})`,
-    );
-  }
-  if (ssot.desktopInstaller.windowsFileName !== expectedFile) {
-    throw new Error(
-      `语义校验失败：desktopInstaller.windowsFileName (${ssot.desktopInstaller.windowsFileName}) != 模板推导值 (${expectedFile})`,
-    );
-  }
   if (!ssot.repository.url.endsWith(`/${ssot.repository.owner}/${ssot.repository.repo}`)) {
     throw new Error(
       `语义校验失败：repository.url (${ssot.repository.url}) 与 owner/repo (${ssot.repository.owner}/${ssot.repository.repo}) 不一致`,
     );
   }
-  if (ssot.website.officialDownloadBaseUrl &&
-      (!ssot.website.url || !ssot.website.officialDownloadBaseUrl.startsWith(ssot.website.url))) {
-    throw new Error(
-      `语义校验失败：website.officialDownloadBaseUrl (${ssot.website.officialDownloadBaseUrl}) 必须位于 website.url (${ssot.website.url}) 下`,
-    );
+  if (ssot.brand.name !== ssot.obsidian.name) {
+    throw new Error("语义校验失败：brand.name 必须与 obsidian.name 一致");
   }
-  if (release && ssot.desktopInstaller.sha256 === "") {
-    throw new Error(
-      "发版模式校验失败（--release）：desktopInstaller.sha256 不能为空，请回填 64 位 SHA256 后重试",
-    );
+  if (release && ssot.obsidian.isDesktopOnly) {
+    throw new Error("发版模式校验失败（--release）：obsidian.isDesktopOnly 必须为 false，以支持移动端");
   }
 }
 
@@ -293,27 +274,6 @@ export function renderTsMeta(ssot) {
     `export const PROJECT_ISSUES_URL = ${JSON.stringify(ssot.repository.issuesUrl)} as const;`,
     `export const OBSIDIAN_COMMUNITY_URL = ${JSON.stringify(ssot.obsidian.communityUrl)} as const;`,
     `export const KOFI_SUPPORT_URL = ${JSON.stringify(ssot.support.kofiUrl)} as const;`,
-    "",
-    `export const WEBSITE_DOMAIN = ${JSON.stringify(ssot.website.domain)} as const;`,
-    `export const WEBSITE_URL = ${JSON.stringify(ssot.website.url)} as const;`,
-    `export const OFFICIAL_DOWNLOAD_BASE_URL = ${JSON.stringify(ssot.website.officialDownloadBaseUrl)} as const;`,
-    "",
-    "export const DESKTOP_INSTALLER = {",
-    `  version: ${JSON.stringify(ssot.desktopInstaller.version)},`,
-    `  windowsFileName: ${JSON.stringify(ssot.desktopInstaller.windowsFileName)},`,
-    `  sha256: ${JSON.stringify(ssot.desktopInstaller.sha256)},`,
-    "} as const;",
-    "",
-  ].join("\n");
-}
-
-export function renderRustMeta(ssot) {
-  const userAgent = `${ssot.repository.userAgentPrefix}/${ssot.version}`;
-  return [
-    "// AUTO-GENERATED FROM config/ssot.yaml — DO NOT EDIT MANUALLY.",
-    "// 修改元数据请编辑 config/ssot.yaml，然后运行 `pnpm run sync:ssot`。",
-    "",
-    `pub const UPDATER_USER_AGENT: &str = ${JSON.stringify(userAgent)};`,
     "",
   ].join("\n");
 }
@@ -355,58 +315,6 @@ function atomicWriteUtf8(filePath, content) {
   }
 }
 
-function replaceCargoPackageVersion(raw, targetVersion) {
-  const lines = raw.split("\n");
-  let inPackage = false;
-  let replaced = false;
-  for (let i = 0; i < lines.length; i += 1) {
-    const trimmed = lines[i].trim();
-    if (trimmed.startsWith("[")) {
-      inPackage = trimmed === "[package]";
-      continue;
-    }
-    if (inPackage && /^version\s*=\s*"[^"]+"/.test(trimmed)) {
-      lines[i] = lines[i].replace(/version\s*=\s*"[^"]+"/, `version = "${targetVersion}"`);
-      replaced = true;
-      break;
-    }
-  }
-  if (!replaced) {
-    throw new Error("未在 Cargo.toml 的 [package] 段找到 version 字段");
-  }
-  return lines.join("\n");
-}
-
-export function readCargoLockPackageVersion(raw, packageName) {
-  const lines = raw.split("\n");
-  let inPackage = false;
-  let currentName = null;
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (trimmed === "[[package]]") {
-      inPackage = true;
-      currentName = null;
-      continue;
-    }
-    if (trimmed.startsWith("[")) {
-      inPackage = false;
-      currentName = null;
-      continue;
-    }
-    if (!inPackage) continue;
-    const nameMatch = trimmed.match(/^name\s*=\s*"([^"]+)"/);
-    if (nameMatch) {
-      currentName = nameMatch[1];
-      continue;
-    }
-    const verMatch = trimmed.match(/^version\s*=\s*"([^"]+)"/);
-    if (verMatch && currentName === packageName) {
-      return verMatch[1];
-    }
-  }
-  return null;
-}
-
 /**
  * 计划并执行（或仅校验）全部 SSOT 派生产物。
  * 全量在内存中构建完成并通过校验后，才执行原子替换写入。
@@ -443,24 +351,16 @@ export function syncSsot({
     }
   }
 
-  // 1) 只读生成源码模块（TS + Rust）
+  // 1) 只读生成核心元数据模块
   planFile(
     "packages/core/src/generated/appMeta.ts",
     renderTsMeta(ssot),
     "TS 生成模块与 config/ssot.yaml 不一致",
   );
-  planFile(
-    "apps/desktop/src-tauri/src/generated_meta.rs",
-    renderRustMeta(ssot),
-    "Rust 生成模块与 config/ssot.yaml 不一致",
-  );
-
-  // 2) 6 个 package.json 版本号
+  // 2) 工作区 package.json 版本号
   const pkgPaths = [
     "package.json",
-    "apps/desktop/package.json",
     "apps/obsidian/package.json",
-    "apps/web/package.json",
     "packages/core/package.json",
     "packages/ui/package.json",
   ];
@@ -493,46 +393,6 @@ export function syncSsot({
     );
   }
 
-  // 5) tauri.conf.json
-  const tauriRel = "apps/desktop/src-tauri/tauri.conf.json";
-  const tauriObj = JSON.parse(readUtf8Normalized(path.join(rootDir, tauriRel)));
-  const tauriBefore = JSON.stringify(tauriObj);
-  tauriObj.version = ssot.version;
-  tauriObj.productName = ssot.brand.name;
-  tauriObj.identifier = "com." + ssot.obsidian.id + ".desktop";
-  if (tauriObj.app?.windows?.[0]) {
-    tauriObj.app.windows[0].title = ssot.brand.name + " — " + ssot.brand.subtitle;
-  }
-  if (JSON.stringify(tauriObj) !== tauriBefore) {
-    planFile(tauriRel, JSON.stringify(tauriObj, null, 2) + "\n", "Tauri 产品标识或版本与 SSOT 不一致");
-  }
-
-  // 6) Cargo.toml [package].version
-  const cargoRel = "apps/desktop/src-tauri/Cargo.toml";
-  const cargoRaw = readUtf8Normalized(path.join(rootDir, cargoRel));
-  const cargoExpected = replaceCargoPackageVersion(cargoRaw, ssot.version);
-  planFile(cargoRel, cargoExpected, `Cargo.toml [package].version != ${ssot.version}`);
-
-  // 7) 发版模式（--release）下强校验 Cargo.lock 中的桌面端包版本（只读校验，由 cargo build 更新）
-  if (release) {
-    const lockRel = "apps/desktop/src-tauri/Cargo.lock";
-    const lockFull = path.join(rootDir, lockRel);
-    if (!fs.existsSync(lockFull)) {
-      drifts.push({ relPath: lockRel, reason: "发版模式缺少 Cargo.lock" });
-    } else {
-      const lockVer = readCargoLockPackageVersion(
-        readUtf8Normalized(lockFull),
-        "keynote-desktop",
-      );
-      if (lockVer !== ssot.version) {
-        drifts.push({
-          relPath: lockRel,
-          reason: `Cargo.lock keynote-desktop version=${lockVer ?? "missing"} != ${ssot.version}（请运行构建同步 Cargo.lock）`,
-        });
-      }
-    }
-  }
-
   if (checkOnly) {
     return { ssot, drifts, written: 0 };
   }
@@ -548,7 +408,7 @@ function printHelp() {
 
 选项:
   --check     仅校验 config/ssot.yaml 与各派生产物是否一致（只读，有漂移退出码 1）
-  --release   发版级强校验（校验 desktopInstaller.sha256 非空与 Cargo.lock 版本同步）
+  --release   发版级校验（确认插件支持移动端）
   -h, --help  显示帮助信息`);
 }
 

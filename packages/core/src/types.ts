@@ -81,7 +81,7 @@ export interface SearchMatch {
 
 /**
  * 存储抽象接口。
- * 必选方法仅包含 list / load / save，保证桌面端与未来 Obsidian 插件都能轻量实现；
+ * 必选方法仅包含 list / load / save，便于宿主注入数据读写实现；
  * 可选方法用于外部修改冲突覆盖与数据目录管理。
  */
 export interface Storage {

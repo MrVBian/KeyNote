@@ -235,7 +235,7 @@ export function checkObsidianRelease({
     const allowed = new Set(["main.js", "manifest.json", "styles.css"]);
     const actual = fs.existsSync(releaseDir) ? fs.readdirSync(releaseDir) : [];
     const extra = actual.filter((f) => !allowed.has(f));
-    const missing = ["main.js", "manifest.json"].filter(
+    const missing = [...allowed].filter(
       (f) => !actual.includes(f),
     );
     if (missing.length > 0) {

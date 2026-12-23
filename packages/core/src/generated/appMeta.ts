@@ -13,13 +13,3 @@ export const PROJECT_REPOSITORY_URL = "https://github.com/Mamekokwai/MameKeyNote
 export const PROJECT_ISSUES_URL = "https://github.com/Mamekokwai/MameKeyNote/issues/new/choose" as const;
 export const OBSIDIAN_COMMUNITY_URL = "" as const;
 export const KOFI_SUPPORT_URL = "https://ko-fi.com/nywerya" as const;
-
-export const WEBSITE_DOMAIN = "" as const;
-export const WEBSITE_URL = "" as const;
-export const OFFICIAL_DOWNLOAD_BASE_URL = "" as const;
-
-export const DESKTOP_INSTALLER = {
-  version: "0.2.8",
-  windowsFileName: "KeyNote_0.2.8_x64-setup.exe",
-  sha256: "",
-} as const;

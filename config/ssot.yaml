@@ -1,7 +1,6 @@
 # KeyNote 单一事实源（SSOT）
 # 唯一权威来源：修改版本或公共元数据时只改本文件，然后运行 `pnpm run sync:ssot`。
-# 严禁手动编辑派生产物（packages/core/src/generated/appMeta.ts、
-# apps/desktop/src-tauri/src/generated_meta.rs 以及同步的 manifest/package 版本字段）。
+# 严禁手动编辑派生产物（packages/core/src/generated/appMeta.ts 以及同步的 manifest/package 版本字段）。
 
 schemaVersion: 1
 
@@ -22,30 +21,15 @@ obsidian:
   communityUrl: "" # 独立插件尚未配置社区插件页面
   isDesktopOnly: false
 
-# 上游源码仓库（保留来源信息，不作为 KeyNote 默认更新源）与桌面更新客户端标识
+# 上游源码仓库（保留来源与作者信息）
 repository:
   owner: "Mamekokwai"
   repo: "MameKeyNote"
   authorUrl: "https://github.com/Mamekokwai"
   url: "https://github.com/Mamekokwai/MameKeyNote"
   issuesUrl: "https://github.com/Mamekokwai/MameKeyNote/issues/new/choose"
-  userAgentPrefix: "KeyNote-Updater"
-
-# KeyNote 官网与稳定下载地址（独立部署前留空）
-website:
-  domain: ""
-  url: ""
-  officialDownloadBaseUrl: ""
 
 # 赞助链接
 support:
   kofiUrl: "https://ko-fi.com/nywerya"
   fundingUrl: "https://ko-fi.com/nywerya"
-
-# Windows 桌面端安装包元信息
-# 开发期升版尚未出包时 sha256 可留空 ""；正式发版前须回填 64 位 SHA256 并通过 --release 校验。
-desktopInstaller:
-  filePattern: "KeyNote_{version}_x64-setup.exe"
-  version: "0.2.8"
-  windowsFileName: "KeyNote_0.2.8_x64-setup.exe"
-  sha256: ""

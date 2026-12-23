@@ -442,7 +442,7 @@ describe("KeyBindingPopover (Obsidian reference editor)", () => {
         remoteBinding: {
           mods: ["Ctrl"],
           code: "KeyS",
-          action: "桌面端保存",
+          action: "其他笔记保存",
           category: "文件",
           note: "",
         },
@@ -481,7 +481,7 @@ describe("KeyBindingPopover (Obsidian reference editor)", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("目标绑定已被外部修改");
-    expect(alert).toHaveTextContent("桌面端保存");
+    expect(alert).toHaveTextContent("其他笔记保存");
     expect(actionInput).toHaveValue("插件保存");
 
     // Choose Overwrite -> calls onSave with force: true

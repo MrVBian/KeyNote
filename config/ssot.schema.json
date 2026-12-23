@@ -9,9 +9,7 @@
     "brand",
     "obsidian",
     "repository",
-    "website",
-    "support",
-    "desktopInstaller"
+    "support"
   ],
   "additionalProperties": false,
   "properties": {
@@ -50,25 +48,14 @@
     },
     "repository": {
       "type": "object",
-      "required": ["owner", "repo", "authorUrl", "url", "issuesUrl", "userAgentPrefix"],
+      "required": ["owner", "repo", "authorUrl", "url", "issuesUrl"],
       "additionalProperties": false,
       "properties": {
         "owner": { "type": "string", "minLength": 1 },
         "repo": { "type": "string", "minLength": 1 },
         "authorUrl": { "type": "string", "pattern": "^https://" },
         "url": { "type": "string", "pattern": "^https://" },
-        "issuesUrl": { "type": "string", "pattern": "^https://" },
-        "userAgentPrefix": { "type": "string", "minLength": 1 }
-      }
-    },
-    "website": {
-      "type": "object",
-      "required": ["domain", "url", "officialDownloadBaseUrl"],
-      "additionalProperties": false,
-      "properties": {
-        "domain": { "type": "string" },
-        "url": { "type": "string", "pattern": "^(https://|$)" },
-        "officialDownloadBaseUrl": { "type": "string", "pattern": "^(https://|$)" }
+        "issuesUrl": { "type": "string", "pattern": "^https://" }
       }
     },
     "support": {
@@ -78,17 +65,6 @@
       "properties": {
         "kofiUrl": { "type": "string", "pattern": "^https://" },
         "fundingUrl": { "type": "string", "pattern": "^https://" }
-      }
-    },
-    "desktopInstaller": {
-      "type": "object",
-      "required": ["filePattern", "version", "windowsFileName", "sha256"],
-      "additionalProperties": false,
-      "properties": {
-        "filePattern": { "type": "string", "minLength": 1 },
-        "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
-        "windowsFileName": { "type": "string", "minLength": 1 },
-        "sha256": { "type": "string", "pattern": "^(|[0-9a-fA-F]{64})$" }
       }
     }
   }

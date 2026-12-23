@@ -34,7 +34,7 @@ function makeTempRepo(yamlOverride?: string): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "keynote-ssot-test-"));
   tempDirs.push(root);
 
-  const yamlText = yamlOverride ?? REAL_YAML.replace(/sha256: ""/, `sha256: "${"a".repeat(64)}"`);
+  const yamlText = yamlOverride ?? REAL_YAML;
   const parsed = parseStrictYaml(yamlText);
   const ver = String(parsed.version);
   const minApp = String(parsed.minAppVersion);
@@ -50,9 +50,7 @@ function makeTempRepo(yamlOverride?: string): string {
 
   for (const rel of [
     "package.json",
-    "apps/desktop/package.json",
     "apps/obsidian/package.json",
-    "apps/web/package.json",
     "packages/core/package.json",
     "packages/ui/package.json",
   ]) {
@@ -61,19 +59,6 @@ function makeTempRepo(yamlOverride?: string): string {
   write("manifest.json", "{}\n");
   write("apps/obsidian/manifest.json", "{}\n");
   write("versions.json", JSON.stringify({ [ver]: minApp }, null, 2) + "\n");
-  write(
-    "apps/desktop/src-tauri/tauri.conf.json",
-    JSON.stringify({ productName: "KeyNote", version: ver }, null, 2) +
-      "\n",
-  );
-  write(
-    "apps/desktop/src-tauri/Cargo.toml",
-    `[package]\nname = "keynote-desktop"\nversion = "${ver}"\n`,
-  );
-  write(
-    "apps/desktop/src-tauri/Cargo.lock",
-    `[[package]]\nname = "keynote-desktop"\nversion = "${ver}"\n`,
-  );
   return root;
 }
 
@@ -106,24 +91,25 @@ describe("SSOT 严格 YAML 解析与契约校验", () => {
     expect(() => validateSchema(badSchemaVer, REAL_SCHEMA)).toThrow(/必须等于 1/);
   });
 
-  it("语义校验区分开发态（空 sha256 允许）与发版态（--release 拒绝空 sha256）", () => {
+  it("语义校验确保插件品牌、仓库来源一致，发版时要求移动端兼容", () => {
     const parsed = parseStrictYaml(REAL_YAML);
     const devState = {
       ...parsed,
-      desktopInstaller: { ...parsed.desktopInstaller, sha256: "" },
+      obsidian: { ...parsed.obsidian, isDesktopOnly: true },
     };
     expect(() => validateSchema(devState, REAL_SCHEMA)).not.toThrow();
     expect(() => validateSemantics(devState, { release: false })).not.toThrow();
-    expect(() => validateSemantics(devState, { release: true })).toThrow(/sha256/);
+    expect(() => validateSemantics(devState, { release: true })).toThrow(/isDesktopOnly/);
 
     const badName = {
       ...parsed,
-      desktopInstaller: {
-        ...parsed.desktopInstaller,
-        windowsFileName: "KeyNote_0.2.6_x64-setup.exe",
+      brand: {
+        ...parsed.brand,
+        name: "WrongBrand",
       },
     };
-    expect(() => validateSemantics(badName)).toThrow(/windowsFileName/);
+    expect(() => validateSemantics(badName)).toThrow(/brand.name/);
+    expect(() => validateSemantics({ ...parsed, repository: { ...parsed.repository, repo: "Other" } })).toThrow(/repository.url/);
   });
 
   it("--check 严格只读且不修改文件字节与 mtime；sync 生成后零漂移", () => {
@@ -147,15 +133,14 @@ describe("SSOT 严格 YAML 解析与契约校验", () => {
     const checkAfter = syncSsot({ rootDir: root, checkOnly: true, release: true });
     expect(checkAfter.drifts).toEqual([]);
 
-    // 模拟发版前 Cargo.lock 仍停留在旧版本：日常 --check 放行，--release 拦截
+    // 发布映射漂移必须被只读检查拦截，无需依赖独立应用的构建产物。
     fs.writeFileSync(
-      path.join(root, "apps/desktop/src-tauri/Cargo.lock"),
-      '[[package]]\nname = "keynote-desktop"\nversion = "0.2.6"\n',
+      path.join(root, "versions.json"),
+      "{}\n",
       "utf8",
     );
-    expect(syncSsot({ rootDir: root, checkOnly: true, release: false }).drifts).toEqual([]);
-    const lockDrift = syncSsot({ rootDir: root, checkOnly: true, release: true }).drifts;
-    expect(lockDrift.some((d) => d.relPath === "apps/desktop/src-tauri/Cargo.lock")).toBe(true);
+    const versionDrift = syncSsot({ rootDir: root, checkOnly: true, release: true }).drifts;
+    expect(versionDrift.some((d) => d.relPath === "versions.json")).toBe(true);
   });
 
   it("当前真实仓库通过 SSOT 与 Obsidian 审核检查且零漂移", () => {
@@ -196,6 +181,7 @@ describe("SSOT 严格 YAML 解析与契约校验", () => {
 
     const res = checkObsidianRelease({ rootDir: root, releaseDir });
     expect(res.errors.some((e) => e.includes("KeyNote_0.2.7_x64-setup.exe"))).toBe(true);
+    expect(res.errors.some((e) => e.includes("styles.css"))).toBe(true);
   });
 
   it("check-obsidian-release 精准拦截 Obsidian 源码过审红线且忽略注释说明", () => {

@@ -9,7 +9,7 @@ import {
   serializeKeymap,
   type Modifier,
 } from "@keynote/core";
-import { KleImportModal } from "@keynote/ui";
+import { getResolvedLocale, KleImportModal, LocaleContext, pickText } from "@keynote/ui";
 import { ReferenceBlockView } from "./codeblockRenderer.js";
 import { getObsidianDeviceSettings } from "./deviceSettingsStore.js";
 import {
@@ -641,35 +641,39 @@ class KleImportObsidianModal extends Modal {
 
   override onOpen(): void {
     this.modalEl.addClass("keynote-modal-kle");
+    const locale = getResolvedLocale(getObsidianDeviceSettings(this.app).locale);
+    this.setTitle(pickText(locale, "导入 KLE 配列", "Import KLE layout"));
     this.contentEl.empty();
     this.root = createRoot(this.contentEl);
     this.root.render(
-      <KleImportModal
-        showApplyCheckbox={Boolean(this.activeEntry)}
-        onClose={() => this.close()}
-        onSaveLayout={async (layout, applyToCurrent) => {
-          try {
-            const savedPath = await saveVaultCustomLayout(
-              this.app,
-              this.dataDir,
-              layout,
-            );
-            if (applyToCurrent && this.activeEntry) {
-              await this.app.vault.process(this.activeEntry.file, (raw) => {
-                const parsed = parseKeymapJson(raw);
-                return serializeKeymap({ ...parsed, layout: layout.id });
-              });
+      <LocaleContext.Provider value={locale}>
+        <KleImportModal
+          showApplyCheckbox={Boolean(this.activeEntry)}
+          onClose={() => this.close()}
+          onSaveLayout={async (layout, applyToCurrent) => {
+            try {
+              const savedPath = await saveVaultCustomLayout(
+                this.app,
+                this.dataDir,
+                layout,
+              );
+              if (applyToCurrent && this.activeEntry) {
+                await this.app.vault.process(this.activeEntry.file, (raw) => {
+                  const parsed = parseKeymapJson(raw);
+                  return serializeKeymap({ ...parsed, layout: layout.id });
+                });
+              }
+              new Notice(`已保存自定义配列：${savedPath}`);
+              this.onDone();
+              this.close();
+            } catch (error) {
+              const detail =
+                error instanceof Error ? error.message : String(error);
+              new Notice(`保存 KLE 配列失败：${detail}`);
             }
-            new Notice(`已保存自定义配列：${savedPath}`);
-            this.onDone();
-            this.close();
-          } catch (error) {
-            const detail =
-              error instanceof Error ? error.message : String(error);
-            new Notice(`保存 KLE 配列失败：${detail}`);
-          }
-        }}
-      />,
+          }}
+        />
+      </LocaleContext.Provider>
     );
   }
 

@@ -489,6 +489,106 @@
   max-width: 94vw;
 }
 
+/* KLE 导入器复用插件 Token，不依赖独立应用的样式表。 */
+.keynote-kle-root { padding: var(--qp-space-3); font-size: var(--qp-font-size-caption); }
+
+.keynote-kle-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--qp-space-2);
+  min-width: 0;
+}
+
+.keynote-kle-header,
+.keynote-kle-summary,
+.keynote-kle-footer { justify-content: space-between; }
+.keynote-kle-header { align-items: start; }
+.keynote-kle-header > div { min-width: 0; flex: 1; }
+.keynote-kle-root .qp-caption { margin: 0; color: var(--qp-text-secondary); }
+.keynote-kle-field { min-width: 0; flex: 1 1 10rem; }
+.keynote-kle-root .qp-field { display: grid; gap: var(--qp-space-1); min-width: 0; }
+.keynote-kle-root .qp-field-label { color: var(--qp-text-secondary); }
+.keynote-kle-root .qp-input,
+.keynote-kle-root .qp-textarea {
+  width: 100%;
+  min-width: 0;
+  color: var(--qp-text-primary);
+  background: var(--qp-bg-control);
+  border: 1px solid var(--qp-border-strong);
+  border-radius: var(--qp-radius-control);
+  padding: var(--qp-space-2);
+  font-size: var(--qp-font-size-caption);
+}
+.keynote-kle-root .qp-textarea { font-family: var(--font-monospace); resize: vertical; }
+
+.keynote-kle-root button.qp-btn,
+.keynote-kle-file {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--qp-space-1);
+  max-width: 100%;
+  padding: var(--qp-space-2);
+  font-size: var(--qp-font-size-caption);
+  border: 1px solid var(--qp-border-strong);
+  border-radius: var(--qp-radius-control);
+  background: var(--qp-bg-control);
+  color: var(--qp-text-primary);
+  cursor: pointer;
+}
+.keynote-kle-root button.qp-btn-primary { background: var(--keynote-accent); color: var(--keynote-on-accent); }
+.keynote-kle-root button.qp-btn:disabled { opacity: 0.5; cursor: default; }
+.keynote-kle-file { position: relative; }
+.keynote-kle-file-input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.keynote-kle-file:focus-within { outline: 2px solid var(--keynote-accent); }
+
+.keynote-kle-preview,
+.keynote-kle-editor {
+  padding: var(--qp-space-2);
+  border: 1px solid var(--qp-border-subtle);
+  border-radius: var(--qp-radius-control);
+  background: var(--qp-bg-subpanel);
+}
+.keynote-kle-preview { overflow-x: auto; }
+.keynote-kle-canvas { position: relative; margin-inline: auto; }
+.keynote-kle-editor { align-items: end; }
+.keynote-kle-key-face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--qp-radius-control);
+  font-size: var(--qp-font-size-compact);
+}
+.keynote-kle-key-label,
+.keynote-kle-key-code { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.keynote-kle-key-label { font-weight: 600; }
+.keynote-kle-key-code { color: var(--qp-text-secondary); }
+.keynote-kle-root button.qp-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 38px;
+  padding: var(--qp-space-1);
+  border: 1px solid var(--qp-border-strong);
+  border-radius: var(--qp-radius-panel);
+  background: var(--qp-bg-control);
+  cursor: pointer;
+}
+.keynote-kle-root .qp-switch-track { display: flex; width: 100%; }
+.keynote-kle-root .qp-switch-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--qp-text-secondary);
+}
+.keynote-kle-root button.qp-switch[aria-checked="true"] { background: var(--keynote-accent); }
+.keynote-kle-root .qp-switch[aria-checked="true"] .qp-switch-thumb { margin-inline-start: auto; background: var(--keynote-on-accent); }
+
 .keynote-modal-medium {
   width: min(640px, 92vw);
   max-width: 92vw;

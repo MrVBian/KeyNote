@@ -6,7 +6,7 @@ const CLI_ARGS = process.argv.slice(2);
 if (CLI_ARGS.includes("--help") || CLI_ARGS.includes("-h")) {
   console.log(`用法: node scripts/check-arch.mjs [--help]
 
-检查 packages/core、packages/ui、apps/desktop、apps/obsidian 之间的架构边界与单一实现命名规范。`);
+检查 packages/core、packages/ui、apps/obsidian 之间的架构边界与单一实现命名规范。`);
   process.exit(0);
 }
 if (CLI_ARGS.length > 0) {
@@ -66,12 +66,12 @@ for (const dirName of ["packages", "apps"]) {
 
       // 2. packages/core 严禁依赖 React、Tauri 或 DOM
       if (rel.startsWith("packages/core/src/")) {
-        if (/from\s+['"](?:react|react-dom|@tauri-apps\/)/.test(lineText)) {
+        if (/from\s+['"](?:react|react-dom|obsidian|@tauri-apps\/)/.test(lineText)) {
           addViolation(
             rel,
             line,
             "core-pure-ts",
-            "packages/core 严禁依赖 React 或 Tauri API",
+            "packages/core 严禁依赖 React 或宿主 API",
           );
         }
         if (/\b(?:window|document)\s*\./.test(lineText)) {
@@ -84,34 +84,19 @@ for (const dirName of ["packages", "apps"]) {
         }
       }
 
-      // 3. packages/ui 严禁引入 @tauri-apps/*
+      // 3. packages/ui 严禁依赖宿主 API
       if (rel.startsWith("packages/ui/")) {
-        if (/from\s+['"]@tauri-apps\//.test(lineText)) {
+        if (/from\s+['"](?:obsidian['"]|@tauri-apps\/)/.test(lineText)) {
           addViolation(
             rel,
             line,
-            "ui-no-tauri",
-            "packages/ui 严禁 import 任何 @tauri-apps/* API（需保持 Obsidian 复用能力）",
+            "ui-no-host",
+            "packages/ui 严禁引入 Obsidian 或 Tauri 宿主 API",
           );
         }
       }
 
-      // 4. apps/desktop 仅允许 platform/ 层引入 @tauri-apps/*
-      if (
-        rel.startsWith("apps/desktop/src/") &&
-        !rel.startsWith("apps/desktop/src/platform/")
-      ) {
-        if (/from\s+['"]@tauri-apps\//.test(lineText)) {
-          addViolation(
-            rel,
-            line,
-            "desktop-platform-boundary",
-            "apps/desktop 仅允许在 src/platform/ 内调用 @tauri-apps/* API",
-          );
-        }
-      }
-
-      // 5. apps/obsidian 严禁依赖 Tauri 或 Node 专有模块（确保移动端兼容）
+      // 4. apps/obsidian 严禁依赖 Tauri 或 Node 专有模块（确保移动端兼容）
       if (rel.startsWith("apps/obsidian/src/")) {
         if (/from\s+['"]@tauri-apps\//.test(lineText)) {
           addViolation(
@@ -121,7 +106,7 @@ for (const dirName of ["packages", "apps"]) {
             "apps/obsidian 严禁引入 @tauri-apps/* API",
           );
         }
-        if (/from\s+['"](?:node:|fs|path|os|child_process)['"]/.test(lineText)) {
+        if (/from\s+['"](?:node:[^'"]+|fs|path|os|child_process)['"]/.test(lineText)) {
           addViolation(
             rel,
             line,

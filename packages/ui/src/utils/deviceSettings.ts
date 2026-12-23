@@ -19,7 +19,6 @@ export interface FontSetting {
 
 /**
  * 设备级本地设置（按设备持久化在 localStorage，绝不写入随仓库同步的 data.json 或快捷键 JSON）。
- * 阶段 1 起即采用最终结构，阶段 4 无需迁移。
  */
 export interface DeviceSettings {
   readonly locale: AppLocale;
@@ -33,8 +32,6 @@ export interface DeviceSettings {
   readonly showNotes: boolean;
   /** 四字描述：键帽仅展示前 4 字（4字上2下2，3字上2下1，1-2字底部对齐）；关闭则保持原单行 */
   readonly fourCharMode: boolean;
-  /** 键帽副符号（如 ! @ #）：默认隐藏，开启后统一以弱化灰色显示。 */
-  readonly showSubLabels: boolean;
   readonly exportScale: ExportImageScale;
   readonly exportTheme: ExportImageTheme;
   readonly keyLabelFont: FontSetting;
@@ -52,7 +49,6 @@ export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {
   listColumns: DEFAULT_LIST_COLUMNS,
   showNotes: true,
   fourCharMode: false,
-  showSubLabels: false,
   exportScale: 2,
   exportTheme: "light",
   keyLabelFont: { family: "", sizePx: 10 },
@@ -117,10 +113,6 @@ export function loadDeviceSettings(scopeId = "default"): DeviceSettings {
         typeof parsed.fourCharMode === "boolean"
           ? parsed.fourCharMode
           : DEFAULT_DEVICE_SETTINGS.fourCharMode,
-      showSubLabels:
-        typeof parsed.showSubLabels === "boolean"
-          ? parsed.showSubLabels
-          : DEFAULT_DEVICE_SETTINGS.showSubLabels,
       exportScale:
         parsed.exportScale === 1 ||
         parsed.exportScale === 2 ||

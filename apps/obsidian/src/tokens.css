@@ -4,6 +4,15 @@
  */
 .keynote-embed-root,
 .keynote-popover {
+  --qp-space-1: 4px;
+  --qp-space-2: 8px;
+  --qp-space-3: 12px;
+  --qp-space-4: 16px;
+  --qp-radius-sm: 3px;
+  --qp-radius-control: 6px;
+  --qp-radius-panel: 8px;
+  --qp-font-size-caption: 12px;
+  --qp-font-size-compact: 10px;
   --qp-bg-app: #f3f4f6;
   --qp-bg-panel: #ffffff;
   --qp-bg-subpanel: #f4f5f7;
